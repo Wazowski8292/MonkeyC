@@ -10,6 +10,8 @@ pub struct ArgumentVariableInfo {
     pub expected_fc_params: usize,
     pub fc_params_len: usize,
     pub fc_target: usize,
+    pub fc_scope: Scope,
+    pub fc_name: String,
 }
 
 impl SemanticAnalyzer {
@@ -78,10 +80,15 @@ impl SemanticAnalyzer {
             }
         }
 
+        let is_dependency = matches!(new_entry, TableTypes::Dependencies(_));
         new_entry.add_arguments(word.word.clone());
 
-        if let Some((idx, expected_type)) = Self::add_caller_info(new_entry, index, &word) {
-            self.check_func_return_type(idx, expected_type, &word);
+        if let Some((idx, scope, expected_type)) = Self::add_caller_info(new_entry, index, &word) {
+            self.check_func_return_type(idx, scope, expected_type, &word);
+        }
+
+        if is_dependency {
+            self.update_dependency_entry(&word);
         }
 
         self.add_pointer_info();
@@ -127,7 +134,7 @@ impl SemanticAnalyzer {
 
     fn add_caller_info(
         new_entry: &mut TableTypes, index: Option<(usize, Scope, ResolveType)>, call_word: &Word,
-    ) -> Option<(usize, TokenType)> {
+    ) -> Option<(usize, Scope, TokenType)> {
         let word = call_word.word.clone();
         let Some((idx, scope, resolve_type)) = index else { return None };
         let is_func = resolve_type == ResolveType::Function;
@@ -140,7 +147,7 @@ impl SemanticAnalyzer {
             TableTypes::Variable(var) if is_func => {
                 let var_type = var.token_type.clone();
                 Self::promote_pending_var_to_call(var, idx, word, scope);
-                Some((idx, var_type))
+                Some((idx, scope, var_type))
             }
             TableTypes::Reasingment(reasign) if is_func => {
                 let reasign_type = reasign.token_type.clone();
@@ -161,7 +168,7 @@ impl SemanticAnalyzer {
                         scope: scope,
                     }));
                 }
-                if reasign_type != TokenType::Unknow { Some((idx, reasign_type)) } else { None }
+                if reasign_type != TokenType::Unknow { Some((idx, scope, reasign_type)) } else { None }
             }
             TableTypes::Return(ret) if is_func => {
                 if let Some(var) = ret.value.as_mut() {

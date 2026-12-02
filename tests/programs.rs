@@ -37,6 +37,8 @@ use std::{
 // ---------------------------------------------------------------- settings --
 
 const PROGRAMS_DIR: &str = "tests/programs";
+const INCLUDES_DIR: &str = "tests/includes";
+const TEST_DIRS: [&str; 2] = [PROGRAMS_DIR, INCLUDES_DIR];
 const EXTENSION: &str = "MC"; // matched case-insensitively here, but the compiler itself only accepts ".MC"
 const DEFAULT_TIMEOUT_SECS: u64 = 5; // applies to the compiler, and separately to the compiled program
 
@@ -82,19 +84,24 @@ fn link_cmd() -> Command {
 fn main() {
     let args = Arguments::from_args(); // handles filters: `cargo test --test programs loops`
     let mut files = Vec::new();
-    find_programs(Path::new(PROGRAMS_DIR), &mut files);
+    for dir in TEST_DIRS {
+        if Path::new(dir).is_dir() {
+            find_programs(Path::new(dir), &mut files);
+        }
+    }
     files.sort();
     assert!(
         !files.is_empty(),
         "no .{EXTENSION} files found under {:?} (cwd: {:?})",
-        Path::new(PROGRAMS_DIR).canonicalize(),
+        TEST_DIRS,
         std::env::current_dir()
     );
 
     let tests: Vec<Trial> = files
         .into_iter()
         .map(|path| {
-            let name = path.strip_prefix(PROGRAMS_DIR).unwrap().with_extension("").display().to_string().replace('\\', "/");
+            let prefix = if path.starts_with(PROGRAMS_DIR) { PROGRAMS_DIR } else { "tests" };
+            let name = path.strip_prefix(prefix).unwrap().with_extension("").display().to_string().replace('\\', "/");
             // `// ignore: reason` marks a test for a check that is not implemented yet.
             // It shows as "ignored"; run those with `cargo test --test programs -- --ignored`.
             let ignored = fs::read_to_string(&path).map(|s| s.lines().any(|l| marker(l, "ignore").is_some())).unwrap_or(false);
@@ -115,6 +122,9 @@ fn find_programs(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in entries {
         let path = entry.unwrap().path();
         if path.is_dir() {
+            if path.file_name().is_some_and(|n| n == "deps") {
+                continue;
+            }
             find_programs(&path, out);
         } else if path.extension().is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION)) {
             out.push(path);
@@ -258,6 +268,19 @@ fn run_case(path: &Path, name: &str) -> Result<(), String> {
     let expect = parse_expectations(&src)?;
 
     let dir = work_dir(name);
+    if path.starts_with(INCLUDES_DIR) {
+        let deps_dir = Path::new(INCLUDES_DIR).join("deps");
+        if deps_dir.is_dir() {
+            for entry in fs::read_dir(&deps_dir).map_err(|e| format!("cannot read {}: {e}", deps_dir.display()))? {
+                let entry_path = entry.map_err(|e| format!("cannot read dep entry: {e}"))?.path();
+                if entry_path.is_file()
+                    && let Some(file_name) = entry_path.file_name()
+                {
+                    fs::copy(&entry_path, dir.join(file_name)).map_err(|e| format!("cannot copy dep {}: {e}", entry_path.display()))?;
+                }
+            }
+        }
+    }
     // Copy the program: the compiler writes prog.asm right next to its input.
     fs::write(dir.join("prog.MC"), &src).map_err(|e| format!("cannot copy source: {e}"))?;
 

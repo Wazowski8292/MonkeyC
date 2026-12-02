@@ -17,7 +17,7 @@ pub use tokens::*;
 use crate::enbeded_funcs::FUNCTIONS;
 use crate::parser::{Block, Word};
 use crate::semantic_analyzer::add_arguments::ArgumentVariableInfo;
-use crate::variable_types::{FunctionCall, Include, Modifire, PendingCheck, PointerType};
+use crate::variable_types::{FunctionCall, Include, Modifire, PointerType};
 use crate::warn;
 use std::vec::Vec;
 
@@ -48,8 +48,7 @@ struct SemanticAnalyzer {
     current_struct_init: Option<String>,
     last_finished: bool,
     dependencies: Vec<Include>,
-    pending_checks: Vec<PendingCheck>,
-    current_import_struct: Option<String>,
+    qualified_imports: Vec<(String, String)>,
     modifires: Vec<Modifire>,
     public_modules: Vec<TableTypes>,
 }
@@ -69,8 +68,7 @@ impl SemanticAnalyzer {
             current_struct_init: None,
             last_finished: false,
             dependencies: vec![],
-            pending_checks: vec![],
-            current_import_struct: None,
+            qualified_imports: vec![],
             modifires: vec![],
             public_modules: vec![],
         }
@@ -134,7 +132,6 @@ impl SemanticAnalyzer {
             }
         }
 
-        self.sync_dependencies();
         self.sync_public_modules();
     }
 
@@ -143,7 +140,7 @@ impl SemanticAnalyzer {
 
         let Some(mut words) = normalize::normalize_line(line) else { return };
         self.rewrite_self_fields(&mut words);
-        self.check_and_record_pending(&mut words);
+        self.rewrite_module_symbols(&mut words);
 
         for word in words {
             self.tokenize_word(word);
@@ -153,36 +150,7 @@ impl SemanticAnalyzer {
             }
         }
 
-        self.current_import_struct = None;
-    }
-
-    fn check_and_record_pending(&mut self, words: &mut Vec<Word>) {
-        if words.is_empty() {
-            return;
-        }
-
-        let mut i = 0;
-        while i + 2 < words.len() {
-            if words[i + 1].word == "::" && self.is_qualified_module_symbol(&words[i].word, &words[i + 2].word) {
-                let module = words[i].word.clone();
-                let symbol = words[i + 2].word.clone();
-                let line = words[i + 2].line.unwrap_or(0);
-                let char_num = words[i + 2].char_num.unwrap_or(0);
-
-                let check = PendingCheck::new(module, symbol.clone(), line, char_num);
-                if !self.pending_checks.contains(&check) {
-                    self.pending_checks.push(check);
-                }
-
-                if i + 3 < words.len() || symbol.chars().next().map_or(false, |c| c.is_uppercase()) {
-                    self.current_import_struct = Some(symbol.clone());
-                }
-                words[i].word = symbol;
-                words.drain(i + 1..i + 3);
-            } else {
-                i += 1;
-            }
-        }
+        self.qualified_imports.clear();
     }
 
     fn update_line_flags(&mut self) {
@@ -225,7 +193,7 @@ impl SemanticAnalyzer {
 
         let index = self.resolve(word.word.clone());
 
-        let (expected_fc_params, fc_params_len, fc_target, in_nested_call) = self.get_parameter_info();
+        let (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call) = self.get_parameter_info();
 
         let entry = Entry {
             word: word.clone(),
@@ -243,6 +211,8 @@ impl SemanticAnalyzer {
                 expected_fc_params,
                 fc_params_len,
                 fc_target,
+                fc_scope,
+                fc_name,
             };
 
             self.handle_argument(entry, argument_variable_info);
@@ -304,7 +274,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn get_parameter_info(&mut self) -> (usize, usize, usize, bool) {
+    fn get_parameter_info(&mut self) -> (usize, usize, usize, Scope, String, bool) {
         let mut is_fc = false;
         let mut in_nested_call = false;
         let mut fc_target = 0;
@@ -326,6 +296,7 @@ impl SemanticAnalyzer {
                 if let Some(pending) = Self::pending_call_in(entry) {
                     in_nested_call = true;
                     fc_target = pending.target;
+                    fc_scope = pending.scope;
                     fc_params_len = pending.parameters.as_ref().map_or(0, |p| p.len());
                     fc_name = pending.name.clone();
                 }
@@ -337,15 +308,12 @@ impl SemanticAnalyzer {
         if is_fc || in_nested_call {
             if fc_scope == Scope::EnbedFunc {
                 expected_fc_params = FUNCTIONS[fc_target].parameters.len();
-            } else {
-                let (table, is_method) = self.callee_table(&fc_name);
-                if let Some(TableTypes::Function(f)) = table.get(fc_target) {
-                    expected_fc_params = f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize;
-                }
+            } else if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_scope, fc_target) {
+                expected_fc_params = f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize;
             }
         }
 
-        (expected_fc_params, fc_params_len, fc_target, in_nested_call)
+        (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call)
     }
 
     fn get_if_in_argument(&mut self, in_nested_call: bool) -> (bool, bool, bool) {
@@ -399,17 +367,6 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn sync_dependencies(&mut self) {
-        self.dependencies.clear();
-        for entry in &self.table {
-            if let TableTypes::Dependencies(inc) = entry {
-                if !inc.file.is_empty() {
-                    self.dependencies.push(inc.clone());
-                }
-            }
-        }
-    }
-
     fn sync_public_modules(&mut self) {
         self.public_modules.clear();
         for entry in &self.table {
@@ -447,47 +404,25 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn find_module_for_symbol(&self, symbol: &str) -> Option<String> {
-        for dep in &self.dependencies {
-            if dep.modules.iter().any(|m| m == symbol) {
-                let stem = std::path::Path::new(&dep.file).file_stem().and_then(|s| s.to_str()).unwrap_or(&dep.file);
-                return Some(stem.to_string());
-            }
-        }
-        None
-    }
-
-    fn is_qualified_module_symbol(&self, mod_name: &str, symbol: &str) -> bool {
-        for dep in &self.dependencies {
-            let stem = std::path::Path::new(&dep.file).file_stem().and_then(|s| s.to_str()).unwrap_or(&dep.file);
-            if stem == mod_name && dep.modules.iter().any(|m| m == symbol) {
-                return true;
-            }
-        }
-        false
-    }
 }
 
-pub fn analyze_semantically(
-    stack: Vec<Block>, file_name: String, debug: bool,
-) -> (Vec<TableTypes>, Vec<Include>, Vec<PendingCheck>, Vec<TableTypes>) {
-    let mut semantic_analyzer: SemanticAnalyzer = SemanticAnalyzer::new(file_name);
+pub fn analyze_semantically(stack: Vec<Block>, file_name: String, debug: bool) {
+    let mut semantic_analyzer: SemanticAnalyzer = SemanticAnalyzer::new(file_name.clone());
     semantic_analyzer.analyze(stack);
 
     semantic_analyzer.check_main_exists();
+    semantic_analyzer.sync_public_modules();
 
     if debug {
         debug::print(&semantic_analyzer.table.clone());
         //println!("{:#?}", semantic_analyzer.pending_checks);
     }
 
-    (semantic_analyzer.table, semantic_analyzer.dependencies, semantic_analyzer.pending_checks, semantic_analyzer.public_modules)
-}
-
-pub fn finish_pending_checks(file_name: String, semantic_table: Vec<TableTypes>, dependencies: Vec<(String, Vec<TableTypes>)>, pending_checks: Vec<PendingCheck>) {
-    let mut semantic_analyzer = SemanticAnalyzer::new(file_name); 
-    semantic_analyzer.table = semantic_table;
-    semantic_analyzer.pending_checks = pending_checks;
-
-    semantic_analyzer.resolve_pending_checks(dependencies);
+    let header = crate::head::FileHeader {
+        file_name,
+        public_modules: semantic_analyzer.public_modules,
+        modules_needed: semantic_analyzer.dependencies,
+        table_type: semantic_analyzer.table,
+    };
+    crate::send_to_head!(header);
 }

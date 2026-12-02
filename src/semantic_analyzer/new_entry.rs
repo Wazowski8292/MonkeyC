@@ -76,8 +76,7 @@ impl SemanticAnalyzer {
         let struct_def = if inst_name == "self" {
             self.table.iter().rev().find(|t| matches!(t, TableTypes::StructLiteral(_)))
         } else {
-            Self::struct_name_of(&self.table, &inst_name)
-                .and_then(|n| self.table.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == n)))
+            Self::struct_name_of(&self.table, &inst_name).and_then(|n| self.find_struct_literal(&n))
         };
 
         let mut struct_def_name = String::new();
@@ -214,7 +213,7 @@ impl SemanticAnalyzer {
                 Scope::Function | Scope::Parameter => {
                     self.table.iter().rev().find_map(|t| if let TableTypes::Function(f) = t { f.table.get(idx) } else { None })
                 }
-                Scope::EnbedFunc => unreachable!(),
+                Scope::EnbedFunc | Scope::Imported(_) => unreachable!(),
             };
 
             let token_type = match target_type {

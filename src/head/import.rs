@@ -1,6 +1,6 @@
 use crate::report;
 use crate::semantic_analyzer::TableTypes;
-use crate::variable_types::{Include, PendingCheck};
+use crate::variable_types::Include;
 use std::fs;
 
 #[derive(Clone, Debug)]
@@ -8,7 +8,6 @@ pub struct FileHeader {
     pub file_name: String,
     pub public_modules: Vec<TableTypes>,
     pub modules_needed: Vec<Include>,
-    pub pending_checks: Vec<PendingCheck>,
     pub table_type: Vec<TableTypes>,
 }
 
@@ -18,7 +17,6 @@ impl FileHeader {
             file_name,
             public_modules: vec![],
             modules_needed: vec![],
-            pending_checks: vec![],
             table_type: vec![],
         }
     }
@@ -26,108 +24,73 @@ impl FileHeader {
 
 pub struct FileLoader {
     token_cache: Vec<FileHeader>,
-    index: usize,
 }
 
 impl FileLoader {
     pub fn new() -> Self {
-        Self {
-            token_cache: vec![],
-            index: 1,
-        }
+        Self { token_cache: vec![] }
     }
 
-    fn check_file_type(file_name: String) -> bool {
+    fn check_file_type(file_name: &str) -> bool {
         file_name.ends_with(".MC")
     }
 
-    fn check_file_exists(file_name: String) -> bool {
-        fs::exists(file_name).is_ok()
+    fn check_file_exists(file_name: &str) -> bool {
+        fs::exists(file_name).unwrap_or(false)
     }
 
-    fn check_file_already_handled(&self, file_name: String) -> bool {
+    pub fn check_file_already_handled(&self, file_name: &str) -> bool {
         self.token_cache.iter().any(|header| header.file_name == file_name)
     }
 
-    fn load_new_file(&mut self, dependency: Include) {
-        let header = FileHeader::new(dependency.file);
-
-        self.token_cache.push(header);
-    }
-
-    pub fn handle_new_file(&mut self, header: FileHeader) {
-        if let Some(existing) = self
-           .token_cache
-            .iter_mut()
-            .find(|h| h.file_name == header.file_name)
-        {
-            *existing = header.clone();
+    pub fn store_file(&mut self, header: FileHeader) {
+        if let Some(existing) = self.token_cache.iter_mut().find(|h| h.file_name == header.file_name) {
+            *existing = header;
         } else {
-            self.token_cache.push(header.clone());
-        }
-
-        for dependency in header.modules_needed {
-            if !self.load_dependency(dependency.clone(), header.file_name.clone()) {
-                continue;
-            }
+            self.token_cache.push(header);
         }
     }
 
-    pub fn load_dependency(&mut self, dependency: Include, header_name: String) -> bool {
-        let file_name = dependency.file.clone();
-        if !Self::check_file_type(file_name.clone()) {
+    pub fn validate_dependency(&self, file_name: &str, header_name: &str, line: usize, col: usize) -> bool {
+        if !Self::check_file_type(file_name) {
             report!(
-                header_name.clone(),
+                header_name.to_string(),
                 crate::error_handler::error_codes::ErrorCodes::FileNotMonkeyC,
-                0,
-                0,
+                line,
+                col,
                 "Tried including '{}' which is not a Monkey C file",
-                file_name.clone()
+                file_name
             );
-
             return false;
         }
 
-        if !Self::check_file_exists(file_name.clone()) {
+        if !Self::check_file_exists(file_name) {
             report!(
-                header_name,
+                header_name.to_string(),
                 crate::error_handler::error_codes::ErrorCodes::FileNotFound,
-                0,
-                0,
+                line,
+                col,
                 "Tried including '{}' which doesn't exist",
-                file_name.clone()
+                file_name
             );
             return false;
         }
-
-        if self.check_file_already_handled(file_name.clone()) {
-            return false;
-        }
-
-        self.load_new_file(dependency.clone());
 
         true
     }
 
-    pub fn next_unprocessed_file(&mut self) -> Option<String> {
-        if self.index < self.token_cache.len() {
-            let file_name = self.token_cache[self.index].file_name.clone();
-            self.index += 1;
-            Some(file_name.clone())
-        } else {
-            None
-        }
+    pub fn get_dependency(&self, file_name: &str) -> Option<FileHeader> {
+        self.token_cache.iter().find(|dependency| dependency.file_name == file_name).cloned()
     }
 
-    pub fn reset_index(&mut self) {
-        self.index = 1;
+    pub fn get_public_modules(&self, file_name: &str) -> Option<Vec<TableTypes>> {
+        self.token_cache
+            .iter()
+            .find(|dependency| dependency.file_name == file_name)
+            .map(|header| header.public_modules.clone())
     }
 
-    pub fn get_dependency(&self, file_name: String) -> Option<FileHeader> {
-        self.token_cache.iter().find(|dependency| dependency.file_name == file_name.clone()).cloned()
-    }
-    
     pub fn _print_table(&self) {
-        println!("{:#?}", self.token_cache.clone());
+        println!("{:#?}", self.token_cache);
     }
 }

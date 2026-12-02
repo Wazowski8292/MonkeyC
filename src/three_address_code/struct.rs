@@ -3,7 +3,7 @@ use crate::semantic_analyzer::{TableTypes, TokenType};
 use crate::variable_types::{PointerType, StructLiteral, Value, Variable};
 
 impl ThreeAddressCodeGenerator {
-    pub fn add_structs(&mut self, mut struct_literal: StructLiteral) {
+    pub fn register_struct_fields(&mut self, struct_literal: &StructLiteral) {
         let fields: Vec<(String, TokenType, Option<Value>)> = struct_literal
             .arguments
             .iter()
@@ -19,6 +19,10 @@ impl ThreeAddressCodeGenerator {
             })
             .collect();
         self.struct_fields.insert(struct_literal.name.clone(), fields);
+    }
+
+    pub fn add_structs(&mut self, mut struct_literal: StructLiteral) {
+        self.register_struct_fields(&struct_literal);
 
         let struct_literal_name = struct_literal.name.clone();
         let struct_literal_length = struct_literal.arguments.len();

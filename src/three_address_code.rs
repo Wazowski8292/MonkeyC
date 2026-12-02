@@ -41,8 +41,18 @@ impl ThreeAddressCodeGenerator {
 
     fn generate(&mut self, type_table: Vec<TableTypes>) {
         for entry in type_table.iter() {
-            if let TableTypes::StructLiteral(struct_literal) = entry {
-                self.add_structs(struct_literal.clone());
+            match entry {
+                TableTypes::StructLiteral(struct_literal) => {
+                    self.add_structs(struct_literal.clone());
+                }
+                TableTypes::Dependencies(inc) => {
+                    for imported in &inc.imported {
+                        if let TableTypes::StructLiteral(struct_literal) = imported {
+                            self.register_struct_fields(struct_literal);
+                        }
+                    }
+                }
+                _ => {}
             }
         }
 

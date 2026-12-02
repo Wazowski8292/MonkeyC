@@ -9,6 +9,7 @@ pub enum Scope {
     Function,
     Parameter,
     EnbedFunc,
+    Imported(usize),
 }
 
 #[derive(Debug, PartialEq, Clone, Copy)]

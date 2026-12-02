@@ -1,12 +1,11 @@
-use crate::semantic_analyzer::TokenType;
 use super::variable::Types;
+use crate::semantic_analyzer::{TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Include {
     pub file: String,
     pub modules: Vec<String>,
-    //pub line: usize,
-    //pub char_pos: usize,
+    pub imported: Vec<TableTypes>,
 }
 
 impl Types for Include {
@@ -14,8 +13,7 @@ impl Types for Include {
         Self {
             file: String::new(),
             modules: vec![],
-            //line: 0,
-            //char_pos: 0,
+            imported: vec![],
         }
     }
 

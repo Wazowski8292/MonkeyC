@@ -4,15 +4,19 @@ use crate::report;
 use crate::variable_types::PointerType;
 
 impl SemanticAnalyzer {
-    pub(super) fn check_parameters(&self, entry_info: Entry, fc_params_len: usize, fc_target: usize) {
+    pub(super) fn check_parameters(&self, entry_info: Entry, argument_variable_info: &ArgumentVariableInfo) {
         let token = entry_info.token.clone();
         let word = entry_info.word.clone();
         let index = entry_info.index.clone();
+        let fc_params_len = argument_variable_info.fc_params_len;
 
-        let (expected_type, expected_ptr) = if let Some(TableTypes::Function(f)) = self.table.get(fc_target) {
+        let (expected_type, expected_ptr) = if let Some((f, is_method)) =
+            self.lookup_function(&argument_variable_info.fc_name, argument_variable_info.fc_scope, argument_variable_info.fc_target)
+        {
+            let param_idx = if is_method { fc_params_len.saturating_sub(1) } else { fc_params_len };
             f.parameters
                 .as_ref()
-                .and_then(|params| params.get(fc_params_len))
+                .and_then(|params| params.get(param_idx))
                 .map(|p| match p {
                     TableTypes::Variable(v) => (Some(v.token_type.clone()), v.ptr.clone()),
                     _ => (None, None),
@@ -74,8 +78,8 @@ impl SemanticAnalyzer {
         }
     }
 
-    pub(super) fn check_func_return_type(&mut self, func_idx: usize, expected_type: TokenType, word: &Word) {
-        let return_type = self.table.get(func_idx).and_then(|e| if let TableTypes::Function(f) = e { f.return_type.clone() } else { None });
+    pub(super) fn check_func_return_type(&mut self, func_idx: usize, func_scope: Scope, expected_type: TokenType, word: &Word) {
+        let return_type = self.lookup_function(&word.word, func_scope, func_idx).and_then(|(f, _)| f.return_type.clone());
 
         if let Some(ret_type) = return_type {
             if ret_type != expected_type {
@@ -113,7 +117,7 @@ impl SemanticAnalyzer {
                     argument_variable_info.fc_params_len + 1,
                 );
             } else {
-                self.check_parameters(entry_info, argument_variable_info.fc_params_len, argument_variable_info.fc_target);
+                self.check_parameters(entry_info, &argument_variable_info);
             }
         }
 
@@ -216,7 +220,7 @@ impl SemanticAnalyzer {
                 .table
                 .iter()
                 .find_map(|t| if let TableTypes::Function(f) = t { f.parameters.as_ref().and_then(|p| p.get(*idx)) } else { None }),
-            Scope::EnbedFunc => {
+            Scope::EnbedFunc | Scope::Imported(_) => {
                 todo!()
             }
         };
@@ -296,18 +300,14 @@ impl SemanticAnalyzer {
     }
 
     /// Check that a completed function call received at least as many arguments as required.
-    /// Call this after the closing `)` of a call is processed.
     pub(super) fn check_too_few_arguments(&self, fc_name: &str, fc_scope: Scope, fc_target: usize, actual_len: usize, word: &Word) {
         use crate::enbeded_funcs::FUNCTIONS;
         let expected = if fc_scope == Scope::EnbedFunc {
             FUNCTIONS[fc_target].parameters.len()
+        } else if let Some((f, is_method)) = self.lookup_function(fc_name, fc_scope, fc_target) {
+            f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize
         } else {
-            let (table, is_method) = self.callee_table(fc_name);
-            if let Some(TableTypes::Function(f)) = table.get(fc_target) {
-                f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize
-            } else {
-                return;
-            }
+            return;
         };
 
         if actual_len < expected {

@@ -1,14 +1,14 @@
-mod import;
+pub mod import;
+
+pub use import::{FileHeader, FileLoader};
 
 use crate::code_generator::generate_assembly;
 use crate::error_handler;
-use crate::head::import::{FileLoader, FileHeader};
 use crate::parser::parse_text;
-use crate::semantic_analyzer::{analyze_semantically, finish_pending_checks};
+use crate::semantic_analyzer::analyze_semantically;
 use crate::three_address_code::generate_three_address_code;
 use crate::write_asm::write_asm;
-
-use Vec;
+use std::cell::RefCell;
 
 #[derive(Clone)]
 pub struct Flags {
@@ -18,108 +18,149 @@ pub struct Flags {
     pub full_debug: bool,
 }
 
+impl Default for Flags {
+    fn default() -> Self {
+        Self {
+            parser_debug: false,
+            semantic_analyzer_debug: false,
+            tac_debug: false,
+            full_debug: false,
+        }
+    }
+}
+
+pub struct HeadState {
+    pub loader: FileLoader,
+    pub flags: Flags,
+    pub compiling: Vec<String>,
+    pub has_error: bool,
+}
+
+impl HeadState {
+    pub fn new() -> Self {
+        Self {
+            loader: FileLoader::new(),
+            flags: Flags::default(),
+            compiling: vec![],
+            has_error: false,
+        }
+    }
+}
+
+thread_local! {
+    static HEAD_STATE: RefCell<HeadState> = RefCell::new(HeadState::new());
+}
+
+/// Runs a closure with mutable access to the thread-local head compilation state.
+pub fn with_head<R>(f: impl FnOnce(&mut HeadState) -> R) -> R {
+    HEAD_STATE.with(|h| f(&mut h.borrow_mut()))
+}
+
+/// Sends a finished file's `FileHeader` to `Head` so dependents can query its public symbols.
+#[macro_export]
+macro_rules! send_to_head {
+    ($header:expr) => {
+        $crate::head::with_head(|h| {
+            h.loader.store_file($header);
+        })
+    };
+}
+
+/// Fetches the public token table (`Option<Vec<TableTypes>>`) for `file_name` from `Head`.
+#[macro_export]
+macro_rules! get_public_table {
+    ($file_name:expr) => {
+        $crate::head::with_head(|h| h.loader.get_public_modules($file_name))
+    };
+}
+
+/// Triggers immediate compilation of an included file through `Head`.
+#[macro_export]
+macro_rules! compile_include {
+    ($caller_file:expr, $dep_file:expr, $line:expr, $col:expr) => {
+        $crate::head::Head::compile_included_file($caller_file, $dep_file, $line, $col)
+    };
+}
+
 pub struct Head {
-    loader: FileLoader,
     flags: Flags,
 }
 
 impl Head {
     pub fn new(flags: Flags) -> Self {
-        Self {
-            loader: FileLoader::new(),
-            flags,
-        }
+        with_head(|h| {
+            h.loader = FileLoader::new();
+            h.flags = flags.clone();
+            h.compiling.clear();
+            h.has_error = false;
+        });
+        Self { flags }
     }
 
     pub fn compile(&mut self, file_name: String) {
-        if !self.first_half_of_compilation(file_name.clone()) {
-            return;
-        };
-        
-        while let Some(file) = self.loader.next_unprocessed_file() {
-            if !self.first_half_of_compilation(file) {
-                return;
+        with_head(|h| {
+            h.loader = FileLoader::new();
+            h.flags = self.flags.clone();
+            h.compiling.clear();
+            h.has_error = false;
+        });
+        Self::compile_file(file_name);
+    }
+
+    /// Validates and immediately compiles `dep_file` if it has not already been handled.
+    pub fn compile_included_file(caller_file: String, dep_file: String, line: usize, col: usize) -> bool {
+        let action = with_head(|h| {
+            if h.loader.check_file_already_handled(&dep_file) || h.compiling.contains(&dep_file) {
+                return Some(false);
             }
-        }
-        
-        if !self.finish_compilation(file_name.clone()) {
-            return;
-        }
-        self.loader.reset_index();
-        while let Some(file) = self.loader.next_unprocessed_file() {
-           if !self.finish_compilation(file) {
-               return;
-           }
+            if !h.loader.validate_dependency(&dep_file, &caller_file, line, col) {
+                h.has_error = true;
+                return None;
+            }
+            Some(true)
+        });
+
+        match action {
+            Some(true) => Self::compile_file(dep_file),
+            Some(false) => true,
+            None => false,
         }
     }
 
-    fn first_half_of_compilation(&mut self, file_name: String) -> bool {
-        let Ok(header) = self.analyze_file_semanticly(file_name.clone()) else {
-            return false;
-        };
-            
-        self.loader.handle_new_file(header.clone());
+    fn compile_file(file_name: String) -> bool {
+        let flags = with_head(|h| {
+            h.compiling.push(file_name.clone());
+            h.flags.clone()
+        });
 
-        /*if Self::print_errors_and_warnings() {
-            return false;
-        }*/
-
-
-        true
-    }
-
-    fn analyze_file_semanticly(&self, file_name: String) -> Result<FileHeader, ()> {
-        let flags = self.flags.clone();
-
-        let parsed_text = parse_text(&file_name.clone(), flags.parser_debug);
-        match parsed_text {
+        let parsed_text = parse_text(&file_name, flags.parser_debug);
+        let (parsed_text, file_str) = match parsed_text {
+            Ok(res) => res,
             Err(msg) => {
                 println!("{}", msg);
-                return Err(());
+                with_head(|h| {
+                    h.compiling.retain(|f| f != &file_name);
+                    h.has_error = true;
+                });
+                return false;
             }
-            _ => {}
-        }
-
-        let (parsed_text, file_str) = parsed_text.expect("parsing failed");
-
-        error_handler::with_handler(|h| h.set_source(file_name.clone(), file_str));
-        let (type_table, modules_needed, pending_checks, public_modules) =
-            analyze_semantically(parsed_text, file_name.clone(), flags.semantic_analyzer_debug);
-
-        let header = FileHeader {
-            file_name: file_name.clone(),
-            modules_needed,
-            public_modules: public_modules.clone(),
-            pending_checks,
-            table_type: type_table.clone(),
         };
 
-        Ok(header)
-    }
+        error_handler::with_handler(|h| h.set_source(file_name.clone(), file_str));
+        analyze_semantically(parsed_text, file_name.clone(), flags.semantic_analyzer_debug);
 
-    fn finish_compilation(&self, file_name: String) -> bool {
-        let header = self.loader.get_dependency(file_name.clone()).unwrap();
-        let dependencies: Vec<(String, Vec<_>)> = header
-            .modules_needed
-            .iter()
-            .map(|x| {
-            let public_modules = self
-                .loader
-                .get_dependency(x.file.clone())
-                .unwrap()
-                .public_modules;
-            (x.file.clone(), public_modules)
-        }).collect();
+        let (type_table, dep_error) = with_head(|h| {
+            h.compiling.retain(|f| f != &file_name);
+            let table = h.loader.get_dependency(&file_name).map(|hdr| hdr.table_type).unwrap_or_default();
+            (table, h.has_error)
+        });
 
-        let flags = self.flags.clone();
-
-        finish_pending_checks(file_name.clone() ,header.table_type.clone(), dependencies, header.pending_checks);
-
-        if Self::print_errors_and_warnings() {
+        if Self::print_errors_and_warnings() || dep_error {
+            with_head(|h| h.has_error = true);
             return false;
         }
 
-        let tac = generate_three_address_code(header.table_type, flags.tac_debug);
+        let tac = generate_three_address_code(type_table, flags.tac_debug);
         let asm = generate_assembly(tac);
         let asm_path = file_name.replace(".MC", ".asm");
         write_asm(&asm_path, &asm);

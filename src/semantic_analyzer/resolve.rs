@@ -70,6 +70,12 @@ impl SemanticAnalyzer {
 
         let lookup_name = parse_array_syntax(&name).map(|(array_name, _)| array_name).unwrap_or(name);
 
+        if let Some((_, mod_name)) = self.qualified_imports.iter().rev().find(|(sym, _)| sym == &lookup_name) {
+            if let Some(res) = self.resolve_in_dependency(mod_name, &lookup_name) {
+                return Some(res);
+            }
+        }
+
         let local = Self::resolve_in_chain(&lookup_name, &mut self.table, 0, self.max_nesting, self.defining_parameters)
             .or_else(|| self.resolve_in_parameters(&lookup_name));
 
@@ -82,21 +88,14 @@ impl SemanticAnalyzer {
 
     pub(super) fn resolve_imported(&self, name: &str) -> Option<Resolution> {
         if let Some((mod_name, symbol)) = name.split_once("::") {
-            for dep in &self.dependencies {
-                let stem = std::path::Path::new(&dep.file).file_stem().and_then(|s| s.to_str()).unwrap_or(&dep.file);
-                if stem == mod_name && dep.modules.iter().any(|m| m == symbol) {
-                    let is_struct =
-                        self.current_import_struct.as_deref() == Some(symbol) || symbol.chars().next().map_or(false, |c| c.is_uppercase());
-                    let resolve_type = if is_struct { ResolveType::Struct } else { ResolveType::Function };
-                    return Some((0, Scope::Root, resolve_type));
-                }
-            }
-            return None;
+            return self.resolve_in_dependency(mod_name, symbol);
         }
 
-        if let Some(ref sym) = self.current_import_struct {
-            if sym == name {
-                return Some((0, Scope::Root, ResolveType::Struct));
+        for (dep_idx, dep) in self.dependencies.iter().enumerate() {
+            if dep.modules.iter().any(|m| m == name) {
+                if let Some(res) = Self::find_in_imported(&dep.imported, dep_idx, name) {
+                    return Some(res);
+                }
             }
         }
 

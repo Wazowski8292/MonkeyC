@@ -137,12 +137,8 @@ impl SemanticAnalyzer {
 
     pub(super) fn callee_table(&self, name: &str) -> (&Vec<TableTypes>, bool) {
         if let Some((struct_name, _)) = name.split_once('.') {
-            for t in &self.table {
-                if let TableTypes::StructLiteral(s) = t
-                    && s.name == struct_name
-                {
-                    return (&s.functions, true);
-                }
+            if let Some(TableTypes::StructLiteral(s)) = self.find_struct_literal(struct_name) {
+                return (&s.functions, true);
             }
         }
 
