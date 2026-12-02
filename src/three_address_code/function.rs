@@ -1,21 +1,22 @@
 use super::{Tac, ThreeAddressCodeGenerator, Type};
 use crate::semantic_analyzer::TableTypes;
-use crate::variable_types::{Function, Modifire};
+use crate::variable_types::Function;
 
 impl ThreeAddressCodeGenerator {
     pub fn add_function(&mut self, function: Function) {
         self.memory_alloc = 0;
         self.current_return_type = function.return_type;
 
+        let function_name = function.name.unwrap_or_default();
         let tac = Tac {
             tac_type: Type::Function,
             result: None,
-            arguments: vec![function.name.unwrap_or_default()],
+            arguments: vec![function_name.clone()],
             operator: None,
             value_type: None,
             is_ptr: false,
-            visibility: function.modifire.contains(&Modifire::Public),
         };
+        self.export_if_public(&function.modifire, &function_name);
 
         self.tac_table.push(tac);
         let function_def_index = self.tac_table.len() - 1;
@@ -35,7 +36,7 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: param_type,
                 is_ptr,
-                visibility: false,
+                 
             });
         }
 

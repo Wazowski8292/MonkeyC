@@ -8,6 +8,8 @@ impl ThreeAddressCodeGenerator {
 
         let name = { if variable.name == Some("_".to_string()) { self.next_temp() } else { variable.name.clone().unwrap_or_default() } };
 
+        self.export_if_public(&variable.modifire, &name);
+
         let value_type = Some(variable.clone().token_type);
 
         if variable.is_array {
@@ -33,7 +35,7 @@ impl ThreeAddressCodeGenerator {
             result: Some(name.clone()),
             value_type: value_type.clone(),
             is_ptr: false,
-            visibility: false,
+             
         });
 
         self.memory_alloc += size * 16;
@@ -48,7 +50,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(name.clone()),
                     value_type: value_type.clone(),
                     is_ptr: false,
-                    visibility: false,
+                     
                 });
             }
         }
@@ -66,7 +68,7 @@ impl ThreeAddressCodeGenerator {
             operator: None,
             result: Some(name.clone()),
             value_type: Some(variable.token_type.clone()),
-            visibility: false,
+             
             is_ptr: false,
         });
 
@@ -80,7 +82,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(name.clone()),
                     value_type: Some(field_type.clone()),
                     is_ptr: false,
-                    visibility: false,
+                     
                 });
             }
         }

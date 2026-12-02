@@ -1,6 +1,6 @@
 use super::{Entry, ResolveType, Scope, SemanticAnalyzer, TableTypes, TokenType};
 use crate::report;
-use crate::variable_types::{FunctionCall, PointerType, Reasingment};
+use crate::variable_types::{FunctionCall, Modifire, PointerType, Reasingment};
 
 enum Member {
     Field(usize),
@@ -76,12 +76,17 @@ impl SemanticAnalyzer {
         let struct_def = if inst_name == "self" {
             self.table.iter().rev().find(|t| matches!(t, TableTypes::StructLiteral(_)))
         } else {
-            Self::struct_name_of(&self.table, &inst_name).and_then(|n| self.find_struct_literal(&n))
+            Self::struct_info_of(&self.table, &inst_name)
+                .and_then(|(n, is_imported)| self.find_struct_literal_with_hint(&n, is_imported))
         };
+
 
         let mut struct_def_name = String::new();
         let member = match struct_def {
             Some(TableTypes::StructLiteral(s)) => {
+                println!("asdasd {:#?}", target);
+
+
                 struct_def_name = s.name.clone();
                 if let Some(pos) =
                     s.arguments.iter().position(|a| matches!(a, TableTypes::Variable(v) if v.name.as_deref() == Some(word.word.as_str())))
@@ -152,7 +157,6 @@ impl SemanticAnalyzer {
                 );
             }
             Member::Unresolved => {
-                // inst_name exists but is not a struct — emit an error.
                 self.check_member_on_non_struct(&inst_name, &word);
 
                 let reasign = Reasingment {
@@ -173,18 +177,18 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn struct_name_of(table: &Vec<TableTypes>, name: &str) -> Option<String> {
+    fn struct_info_of(table: &Vec<TableTypes>, name: &str) -> Option<(String, bool)> {
         table.iter().rev().find_map(|entry| match entry {
             TableTypes::Variable(v) if v.name.as_deref() == Some(name) => match &v.token_type {
-                TokenType::StructDef(s) => Some(s.clone()),
+                TokenType::StructDef(s) => Some((s.clone(), v.modifire.contains(&Modifire::Imported))),
                 _ => None,
             },
             TableTypes::Function(f) => {
-                Self::struct_name_of(&f.table, name).or_else(|| f.parameters.as_ref().and_then(|p| Self::struct_name_of(p, name)))
+                Self::struct_info_of(&f.table, name).or_else(|| f.parameters.as_ref().and_then(|p| Self::struct_info_of(p, name)))
             }
-            TableTypes::Conditional(c) => Self::struct_name_of(&c.table, name),
-            TableTypes::Loop(l) => Self::struct_name_of(&l.table, name),
-            TableTypes::StructLiteral(s) => Self::struct_name_of(&s.functions, name),
+            TableTypes::Conditional(c) => Self::struct_info_of(&c.table, name),
+            TableTypes::Loop(l) => Self::struct_info_of(&l.table, name),
+            TableTypes::StructLiteral(s) => Self::struct_info_of(&s.functions, name),
             _ => None,
         })
     }
@@ -206,6 +210,9 @@ impl SemanticAnalyzer {
             };
             self.active_table().push(TableTypes::FunctionCall(func_call));
         } else if resolve_type == ResolveType::Struct {
+            if matches!(scope, Scope::Imported(_)) {
+                self.modifires.push(Modifire::Imported);
+            }
             self.add_entry(TokenType::StructDef(word.word));
         } else {
             let target_type = match scope {

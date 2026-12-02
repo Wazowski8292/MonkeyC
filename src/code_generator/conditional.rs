@@ -1,5 +1,8 @@
+use super::CodeGen;
+use crate::three_address_code::{Operator, Tac};
+
 impl CodeGen {
-    fn emit_condition_jump(&mut self, label: &str, tac: &Tac) {
+    pub(super) fn emit_condition_jump(&mut self, label: &str, tac: &Tac) {
         match (&tac.operator, tac.arguments.get(1..).unwrap_or(&[])) {
             (Some(op), [left, right]) => {
                 let a_slot = self.get_or_alloc_slot(left);
@@ -57,12 +60,12 @@ impl CodeGen {
         self.emit("");
     }
 
-    fn add_conditional(&mut self, conditional: &Tac) {
+    pub(super) fn add_conditional(&mut self, conditional: &Tac) {
         let label = conditional.arguments.get(0).expect("conditional TAC needs a label").clone();
         self.emit_condition_jump(&label, conditional);
     }
 
-    fn add_conditional_end(&mut self, conditional: &Tac) {
+    pub(super) fn add_conditional_end(&mut self, conditional: &Tac) {
         let label = conditional.arguments.get(0).map(String::as_str).unwrap_or("?");
         self.emit_label(label);
         self.emit("");

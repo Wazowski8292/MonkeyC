@@ -25,6 +25,7 @@ pub enum PointerType {
 pub enum Modifire {
     Constant,
     Public,
+    Imported,
     None,
 }
 

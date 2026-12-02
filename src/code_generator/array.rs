@@ -1,5 +1,9 @@
+use super::{CodeGen, Slot};
+use crate::semantic_analyzer::TokenType;
+use crate::three_address_code::Tac;
+
 impl CodeGen {
-        fn add_address_of(&mut self, tac: &Tac) {
+    pub(super) fn add_address_of(&mut self, tac: &Tac) {
         let dst_name = tac.result.as_deref().unwrap_or("");
         let src_name = tac.arguments.get(0).map(String::as_str).unwrap_or("");
 
@@ -18,7 +22,7 @@ impl CodeGen {
         self.emit("");
     }
 
-    fn add_deref(&mut self, tac: &Tac) {
+    pub(super) fn add_deref(&mut self, tac: &Tac) {
         let dst_name = tac.result.as_deref().unwrap_or("");
         let ptr_name = tac.arguments.get(0).map(String::as_str).unwrap_or("");
 
@@ -47,7 +51,7 @@ impl CodeGen {
         }
     }
 
-    fn add_deref_assign(&mut self, tac: &Tac) {
+    pub(super) fn add_deref_assign(&mut self, tac: &Tac) {
         let ptr_name = tac.arguments.get(0).map(String::as_str).unwrap_or("");
         let val_name = tac.arguments.get(1).map(String::as_str).unwrap_or("");
 
@@ -78,14 +82,14 @@ impl CodeGen {
         }
     }
 
-    fn add_array_decl(&mut self, tac: &Tac) {
+    pub(super) fn add_array_decl(&mut self, tac: &Tac) {
         let name = tac.result.as_deref().unwrap_or("");
         let size = tac.arguments.get(0).and_then(|s| s.parse::<i32>().ok()).unwrap_or(1);
         self.offset -= size * 8;
         self.slot_map.insert(name.to_string(), (self.offset, tac.value_type.clone().unwrap_or(TokenType::Int), false));
     }
 
-    fn add_array_index(&mut self, tac: &Tac) {
+    pub(super) fn add_array_index(&mut self, tac: &Tac) {
         let dst_name = tac.result.as_deref().unwrap_or("");
         let array_name = tac.arguments.get(0).map(String::as_str).unwrap_or("");
         let index_arg = tac.arguments.get(1).map(String::as_str).unwrap_or("0");
@@ -113,7 +117,7 @@ impl CodeGen {
         self.emit("");
     }
 
-    fn add_array_assign(&mut self, tac: &Tac) {
+    pub(super) fn add_array_assign(&mut self, tac: &Tac) {
         let array_name = tac.result.as_deref().unwrap_or("");
         let index_arg = tac.arguments.get(0).map(String::as_str).unwrap_or("0");
         let val_arg = tac.arguments.get(1).map(String::as_str).unwrap_or("0");

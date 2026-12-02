@@ -1,5 +1,6 @@
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::prelude::*;
+use std::path::Path;
 use std::process::Command;
 
 pub fn write_asm(file_name: &str, code: &Vec<String>) {
@@ -8,23 +9,38 @@ pub fn write_asm(file_name: &str, code: &Vec<String>) {
         file.write_all(line.as_bytes()).expect("Failed to write to file");
         file.write_all(b"\n").expect("Failed to write to file");
     }
+}
 
-    let obj_path = file_name.replace(".asm", ".o");
-    let bin_path = file_name.replace(".asm", "");
+pub fn assemble_and_link(asm_files: &[String], bin_path: &str) -> bool {
+    let mut obj_paths: Vec<String> = Vec::with_capacity(asm_files.len());
 
-    let nasm_status =
-        Command::new("nasm").args(["-f", "elf64", &file_name, "-o", &obj_path]).status().expect("Failed to run nasm — is it installed?");
-    if !nasm_status.success() {
-        eprintln!("nasm failed with exit code: {}", nasm_status);
-        return;
+    for asm_path in asm_files {
+        let obj_path = Path::new(asm_path).with_extension("o").to_string_lossy().into_owned();
+        let nasm_status =
+            Command::new("nasm").args(["-f", "elf64", asm_path, "-o", &obj_path]).status().expect("Failed to run nasm — is it installed?");
+        if !nasm_status.success() {
+            eprintln!("nasm failed on {} with exit code: {}", asm_path, nasm_status);
+            return false;
+        }
+        obj_paths.push(obj_path);
     }
 
-    let link_status =
-        Command::new("gcc").args([&obj_path, "-no-pie", "-o", &bin_path]).status().expect("Failed to run gcc — is it installed?");
+    let mut link_cmd = Command::new("gcc");
+    link_cmd.args(&obj_paths).args(["-no-pie", "-o", bin_path]);
+    let link_status = link_cmd.status().expect("Failed to run gcc — is it installed?");
     if !link_status.success() {
         eprintln!("gcc failed with exit code: {}", link_status);
-        return;
+        return false;
     }
 
     println!("Done! Binary Compiled to: {}", bin_path);
+    true
+}
+
+pub fn delete_asm_files(asm_files: &[String]) {
+    for asm_path in asm_files {
+        if let Err(err) = fs::remove_file(asm_path) {
+            eprintln!("Failed to remove {}: {}", asm_path, err);
+        }
+    }
 }

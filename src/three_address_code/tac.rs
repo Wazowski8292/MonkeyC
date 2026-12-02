@@ -129,6 +129,7 @@ pub enum Type {
     InlineAssembly,
     Jump,
     Import,    
+    Export,
 }
 
 #[derive(Debug, Clone)]
@@ -139,6 +140,5 @@ pub struct Tac {
     pub result: Option<String>,
     pub value_type: Option<TokenType>,
     pub is_ptr: bool,
-    pub visibility: bool,
 }
 

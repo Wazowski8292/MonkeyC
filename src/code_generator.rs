@@ -1,16 +1,15 @@
 mod array;
 mod conditional;
+mod function;
 mod function_call;
 mod helper;
 mod inline_assembly;
-mod return_;
+mod loops;
+mod r#return;
 mod variable;
 
-use helper::*;
-
-use crate::enbeded_funcs::FUNCTIONS;
 use crate::semantic_analyzer::TokenType;
-use crate::three_address_code::{Operator, Tac, Type};
+use crate::three_address_code::{Tac, Type};
 use std::collections::HashMap;
 use std::vec::Vec;
 
@@ -101,7 +100,7 @@ impl CodeGen {
                     self.emit(&format!("    jmp {}", label));
                     self.emit("");
                 }
-                Type::Import => {todo!();}
+                Type::Import | Type::Export => {todo!();}
             }
         }
         if !self.current_fn.is_empty() {
@@ -114,7 +113,7 @@ impl CodeGen {
     }
 }
 
-pub fn generate_assembly(tac_table: Vec<Tac>) -> Vec<String> {
+pub fn generate_assembly(tac_table: Vec<Tac>, exports: Vec<String>, imports: Vec<String>, is_entry: bool) -> Vec<String> {
     let mut code_gen = CodeGen::new();
     code_gen.generate(tac_table);
 
@@ -138,7 +137,18 @@ pub fn generate_assembly(tac_table: Vec<Tac>) -> Vec<String> {
         out.push("".to_string());
     }
 
-    out.extend(vec!["section .text".to_string(), "    extern printf".to_string(), "    global main".to_string(), String::new()]);
+    out.push("section .text".to_string());
+    out.push("    extern printf".to_string());
+    for import in imports {
+        out.push(format!("    extern {}", import));
+    }
+    if is_entry {
+        out.push("    global main".to_string());
+    }
+    for export in exports {
+        out.push(format!("    global {}", export));
+    }
+    out.push(String::new());
     out.extend(code_gen.enbeded_funcs);
     out.extend(code_gen.file);
     out

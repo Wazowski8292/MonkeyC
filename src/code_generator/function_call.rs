@@ -1,3 +1,7 @@
+use super::{ARG_REGS, CodeGen, FP_ARG_REGS, Slot};
+use crate::enbeded_funcs::FUNCTIONS;
+use crate::three_address_code::Tac;
+
 impl CodeGen {
     fn tac_is_pointer(name: &str) -> bool {
         name.starts_with("*")
@@ -7,7 +11,7 @@ impl CodeGen {
         name.starts_with("&")
     }
 
-    fn add_function_call(&mut self, call: &Tac) {
+    pub(super) fn add_function_call(&mut self, call: &Tac) {
         let name = call.arguments.get(0).map(String::as_str).unwrap_or("?");
         let arg_names: Vec<String> = call.arguments.iter().skip(1).cloned().collect();
 

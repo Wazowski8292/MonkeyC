@@ -16,6 +16,7 @@ fn parse_parameters(args: Vec<String>) -> Option<(Flags, String)> {
         semantic_analyzer_debug: false,
         tac_debug: false,
         full_debug: false,
+        keep_asm: false,
     };
 
     let mut file_name: String = "".to_string();
@@ -57,6 +58,14 @@ fn parse_parameters(args: Vec<String>) -> Option<(Flags, String)> {
                     flags.parser_debug = true;
                 } else {
                     eprint!("-dd tag has been repeated");
+                    return None;
+                }
+            }
+            "-asm" | "--keep-asm" => {
+                if !flags.keep_asm {
+                    flags.keep_asm = true;
+                } else {
+                    eprintln!("{} tag has been repeated", arg);
                     return None;
                 }
             }
@@ -105,6 +114,7 @@ fn print_help() {
 
         ## Compiler 
 
+        -asm or --keep-asm: Keep the generated .asm files after assembling and linking.
         : This warns you of all the posible errors there maight be.
         : This doesn't let you compile with warnings.
 

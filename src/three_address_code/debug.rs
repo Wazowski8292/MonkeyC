@@ -118,6 +118,10 @@ impl ThreeAddressCodeGenerator {
                 let modules = tac.arguments.get(0).map(String::as_str).unwrap_or("?");
                 format!("{pad}import {modules} from {name}")
             }
+            Type::Export => {
+                let name = tac.result.as_deref().unwrap_or("?");
+                format!("{pad}export {name}")
+            }
         }
     }
 }

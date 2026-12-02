@@ -24,6 +24,8 @@ impl ThreeAddressCodeGenerator {
     pub fn add_structs(&mut self, mut struct_literal: StructLiteral) {
         self.register_struct_fields(&struct_literal);
 
+        self.export_if_public(&struct_literal.modifire, &struct_literal.name);
+
         let struct_literal_name = struct_literal.name.clone();
         let struct_literal_length = struct_literal.arguments.len();
 

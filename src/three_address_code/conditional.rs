@@ -46,7 +46,7 @@ impl ThreeAddressCodeGenerator {
                     operator: None,
                     value_type: None,
                     is_ptr: false,
-                    visibility: false,
+                     
                 };
 
                 if let Some(TableTypes::Variable(var)) = conditional.condition.first() {
@@ -69,7 +69,7 @@ impl ThreeAddressCodeGenerator {
                     result: None,
                     value_type: None,
                     is_ptr: false,
-                    visibility: false,
+                     
                 });
             }
 
@@ -80,7 +80,7 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: None,
                 is_ptr: false,
-                visibility: false,
+                 
             });
         }
     }
@@ -96,7 +96,7 @@ impl ThreeAddressCodeGenerator {
                 operator: None,
                 value_type: None,
                 is_ptr: false,
-                visibility: false,
+                 
             };
 
             self.tac_table.push(tac_label);
@@ -109,7 +109,7 @@ impl ThreeAddressCodeGenerator {
             operator: None,
             value_type: None,
             is_ptr: false,
-            visibility: false,
+             
         };
 
         if let Some(TableTypes::Variable(var)) = condition.first() {
@@ -131,7 +131,7 @@ impl ThreeAddressCodeGenerator {
             result: None,
             value_type: None,
             is_ptr: false,
-            visibility: false,
+             
         });
     }
 

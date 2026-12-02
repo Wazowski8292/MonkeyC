@@ -1,6 +1,8 @@
-impl CodeGen {
+use super::CodeGen;
+use crate::three_address_code::Tac;
 
-    fn add_inline_asm(&mut self, tac: &Tac) {
+impl CodeGen {
+    pub(super) fn add_inline_asm(&mut self, tac: &Tac) {
         for line in &tac.arguments {
             let formatted_line = self.format_inline_asm_line(line);
             self.emit(&format!("    {}", formatted_line));

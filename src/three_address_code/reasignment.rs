@@ -4,6 +4,7 @@ use crate::variable_types::{PointerType, Reasingment, Value};
 
 impl ThreeAddressCodeGenerator {
     pub fn add_reasingment(&mut self, reassignment: Reasingment) {
+        self.export_if_public(&reassignment.modifire, &reassignment.name);
         let target_ref = Self::symbol_ref(reassignment.target, &reassignment.target_scope);
         let value_type = Some(reassignment.clone().token_type);
 
@@ -71,7 +72,7 @@ impl ThreeAddressCodeGenerator {
             result: Some(reassignment.name),
             value_type,
             is_ptr: false,
-            visibility: false,
+             
         });
     }
 
@@ -90,7 +91,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(tmp.clone()),
                         value_type: value_type.clone(),
                         is_ptr: false,
-                        visibility: false,
+                         
                     });
                     tmp
                 }
@@ -108,7 +109,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(reassignment.name),
                 value_type: value_type.clone(),
                 is_ptr: false,
-                visibility: false,
+                 
             });
         } else {
             let tmp = self.next_temp();
@@ -120,7 +121,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(reassignment.name),
                 value_type: value_type.clone(),
                 is_ptr: false,
-                visibility: false,
+                 
             });
         }
     }

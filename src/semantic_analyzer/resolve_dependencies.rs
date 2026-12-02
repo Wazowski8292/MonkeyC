@@ -125,14 +125,22 @@ impl SemanticAnalyzer {
     }
 
     pub(super) fn find_struct_literal(&self, name: &str) -> Option<&TableTypes> {
-        self.table
-            .iter()
-            .find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name))
-            .or_else(|| {
-                self.dependencies
-                    .iter()
-                    .find_map(|dep| dep.imported.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name)))
-            })
+        self.find_struct_literal_with_hint(name, false)
+    }
+
+    pub(super) fn find_struct_literal_with_hint(&self, name: &str, prefer_imported: bool) -> Option<&TableTypes> {
+        let find_local = || self.table.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name));
+        let find_imported = || {
+            self.dependencies
+                .iter()
+                .find_map(|dep| dep.imported.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name)))
+        };
+
+        if prefer_imported {
+            find_imported().or_else(find_local)
+        } else {
+            find_local().or_else(find_imported)
+        }
     }
 
     pub(super) fn lookup_function(&self, fc_name: &str, fc_scope: Scope, fc_target: usize) -> Option<(&Function, bool)> {

@@ -1,13 +1,15 @@
-impl CodeGen {
+use super::{CodeGen, Slot};
+use crate::three_address_code::{Tac, Type};
 
-    fn add_epilogue(&mut self) {
+impl CodeGen {
+    pub(super) fn add_epilogue(&mut self) {
         self.emit("    mov rsp, rbp");
         self.emit("    pop rbp");
         self.emit("    ret");
         self.emit("");
     }
     
-    fn add_get_return(&mut self, get_return: &Tac) {
+    pub(super) fn add_get_return(&mut self, get_return: &Tac) {
         let t_offset = match self.get_or_alloc_slot(&get_return.clone().result.unwrap()) {
             Slot::Mem(off) => off,
             Slot::Const(_) | Slot::Data(_) => panic!("assignment target cannot be a constant"),
@@ -22,7 +24,7 @@ impl CodeGen {
         }
     }
 
-    fn add_return(&mut self, tac: &Tac) {
+    pub(super) fn add_return(&mut self, tac: &Tac) {
         let is_f32 = Self::tac_is_float(tac);
         let is_f64 = Self::tac_is_double(tac);
 
@@ -34,7 +36,7 @@ impl CodeGen {
                 result: tac.result.clone(),
                 value_type: tac.value_type.clone(),
                 is_ptr: tac.is_ptr,
-                visibility: false,
+                 
             });
 
             let slot = self.get_or_alloc_slot(value);

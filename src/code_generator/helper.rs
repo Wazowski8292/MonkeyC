@@ -1,3 +1,7 @@
+use super::{CodeGen, Slot};
+use crate::semantic_analyzer::TokenType;
+use crate::three_address_code::Tac;
+
 impl CodeGen {
     pub fn emit(&mut self, instr: &str) {
         self.file.push(instr.to_string());

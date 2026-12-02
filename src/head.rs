@@ -7,8 +7,9 @@ use crate::error_handler;
 use crate::parser::parse_text;
 use crate::semantic_analyzer::analyze_semantically;
 use crate::three_address_code::generate_three_address_code;
-use crate::write_asm::write_asm;
+use crate::write_asm::{assemble_and_link, delete_asm_files, write_asm};
 use std::cell::RefCell;
+use std::path::Path;
 
 #[derive(Clone)]
 pub struct Flags {
@@ -16,6 +17,7 @@ pub struct Flags {
     pub semantic_analyzer_debug: bool,
     pub tac_debug: bool,
     pub full_debug: bool,
+    pub keep_asm: bool,
 }
 
 impl Default for Flags {
@@ -25,6 +27,7 @@ impl Default for Flags {
             semantic_analyzer_debug: false,
             tac_debug: false,
             full_debug: false,
+            keep_asm: false,
         }
     }
 }
@@ -33,6 +36,7 @@ pub struct HeadState {
     pub loader: FileLoader,
     pub flags: Flags,
     pub compiling: Vec<String>,
+    pub asm_files: Vec<String>,
     pub has_error: bool,
 }
 
@@ -42,6 +46,7 @@ impl HeadState {
             loader: FileLoader::new(),
             flags: Flags::default(),
             compiling: vec![],
+            asm_files: vec![],
             has_error: false,
         }
     }
@@ -92,6 +97,7 @@ impl Head {
             h.loader = FileLoader::new();
             h.flags = flags.clone();
             h.compiling.clear();
+            h.asm_files.clear();
             h.has_error = false;
         });
         Self { flags }
@@ -102,9 +108,20 @@ impl Head {
             h.loader = FileLoader::new();
             h.flags = self.flags.clone();
             h.compiling.clear();
+            h.asm_files.clear();
             h.has_error = false;
         });
-        Self::compile_file(file_name);
+        let compiled = Self::compile_file(file_name.clone(), true);
+        let (asm_files, has_error) = with_head(|h| (h.asm_files.clone(), h.has_error));
+        if compiled && !has_error && !asm_files.is_empty() {
+            let bin_path = Path::new(&file_name).with_extension("").to_string_lossy().into_owned();
+            if !assemble_and_link(&asm_files, &bin_path) {
+                with_head(|h| h.has_error = true);
+            }
+        }
+        if !self.flags.keep_asm && !asm_files.is_empty() {
+            delete_asm_files(&asm_files);
+        }
     }
 
     /// Validates and immediately compiles `dep_file` if it has not already been handled.
@@ -121,13 +138,13 @@ impl Head {
         });
 
         match action {
-            Some(true) => Self::compile_file(dep_file),
+            Some(true) => Self::compile_file(dep_file, false),
             Some(false) => true,
             None => false,
         }
     }
 
-    fn compile_file(file_name: String) -> bool {
+    fn compile_file(file_name: String, is_entry: bool) -> bool {
         let flags = with_head(|h| {
             h.compiling.push(file_name.clone());
             h.flags.clone()
@@ -160,10 +177,15 @@ impl Head {
             return false;
         }
 
-        let tac = generate_three_address_code(type_table, flags.tac_debug);
-        let asm = generate_assembly(tac);
-        let asm_path = file_name.replace(".MC", ".asm");
+        let (tac, exports, imports) = generate_three_address_code(type_table, file_name.clone(), flags.tac_debug);
+        let asm = generate_assembly(tac, exports, imports, is_entry);
+        let asm_path = Path::new(&file_name).with_extension("asm").to_string_lossy().into_owned();
         write_asm(&asm_path, &asm);
+        with_head(|h| {
+            if !h.asm_files.contains(&asm_path) {
+                h.asm_files.push(asm_path);
+            }
+        });
         true
     }
 

@@ -13,29 +13,50 @@ mod variable;
 pub use tac::*;
 
 use crate::semantic_analyzer::{Scope, TableTypes, TokenType};
-use crate::variable_types::{Conditional, PointerType, Value};
+use crate::variable_types::{Conditional, Modifire, PointerType, Value};
 use std::collections::HashMap;
+use std::path::Path;
 use std::vec::Vec;
 
 #[derive(Debug)]
 struct ThreeAddressCodeGenerator {
+    file_name: String,
     tac_table: Vec<Tac>,
     temp_count: usize,
     label_count: usize,
     memory_alloc: usize,
     current_return_type: Option<TokenType>,
     struct_fields: HashMap<String, Vec<(String, TokenType, Option<Value>)>>,
+    exports: Vec<String>,
+    imports: Vec<String>,
 }
 
 impl ThreeAddressCodeGenerator {
-    fn new() -> Self {
+    fn strip_mc(file_name: &str) -> String {
+        Path::new(file_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(file_name)
+            .to_string()
+    }
+
+    fn export_if_public(&mut self, modifire: &[Modifire], name: &str) {
+        if modifire.contains(&Modifire::Public) {
+            self.exports.push(format!("{}_{}", self.file_name, name));
+        }
+    }
+
+    fn new(file_name: String) -> Self {
         Self {
+            file_name: Self::strip_mc(&file_name),
             tac_table: vec![],
             temp_count: 0,
             label_count: 0,
             memory_alloc: 0,
             current_return_type: None,
             struct_fields: HashMap::new(),
+            exports: vec![],
+            imports: vec![],
         }
     }
 
@@ -46,6 +67,13 @@ impl ThreeAddressCodeGenerator {
                     self.add_structs(struct_literal.clone());
                 }
                 TableTypes::Dependencies(inc) => {
+                    let dep_file = Self::strip_mc(&inc.file);
+                    for module in &inc.modules {
+                        let import_name = format!("{}_{}", dep_file, module);
+                        if !self.imports.contains(&import_name) {
+                            self.imports.push(import_name);
+                        }
+                    }
                     for imported in &inc.imported {
                         if let TableTypes::StructLiteral(struct_literal) = imported {
                             self.register_struct_fields(struct_literal);
@@ -151,7 +179,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
-                    visibility: false,
+                     
                 });
                 (tmp, false)
             }
@@ -164,7 +192,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
-                    visibility: false,
+                     
                 });
                 (tmp, true)
             }
@@ -177,7 +205,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
-                    visibility: false,
+                     
                 });
                 (tmp, true)
             }
@@ -190,7 +218,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
-                    visibility: false,
+                     
                 });
                 (tmp, false)
             }
@@ -234,7 +262,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(result_name.clone()),
                 value_type: value_type.clone(),
                 is_ptr: false,
-                visibility: false,
+                 
             });
             left = result_name;
         }
@@ -257,7 +285,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
-                        visibility: false,
+                         
                     });
                 }
                 Value::Ref(name) => {
@@ -268,7 +296,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
-                        visibility: false,
+                         
                     });
                 }
                 _ => {
@@ -280,7 +308,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr,
-                        visibility: false,
+                         
                     });
                 }
             }
@@ -328,8 +356,8 @@ impl ThreeAddressCodeGenerator {
     }
 }
 
-pub fn generate_three_address_code(type_table: Vec<TableTypes>, debug: bool) -> Vec<Tac> {
-    let mut generator = ThreeAddressCodeGenerator::new();
+pub fn generate_three_address_code(type_table: Vec<TableTypes>, file_name: String, debug: bool) -> (Vec<Tac>, Vec<String>, Vec<String>) {
+    let mut generator = ThreeAddressCodeGenerator::new(file_name);
     generator.generate(type_table);
 
     if debug {
@@ -337,5 +365,5 @@ pub fn generate_three_address_code(type_table: Vec<TableTypes>, debug: bool) -> 
         println!("{:#?}", generator.tac_table);
     }
 
-    generator.tac_table
+    (generator.tac_table, generator.exports, generator.imports)
 }

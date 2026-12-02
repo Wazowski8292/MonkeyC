@@ -1,9 +1,11 @@
-impl CodeGen{
+use super::{ARG_REGS, CodeGen, FP_ARG_REGS};
+use crate::semantic_analyzer::TokenType;
+use crate::three_address_code::Tac;
 
-    fn add_function(&mut self, function: &Tac) {
+impl CodeGen {
+    pub(super) fn add_function(&mut self, function: &Tac) {
         let name = function.arguments.get(0).map(String::as_str).unwrap_or("?");
         let memory_alloc = function.arguments.get(1).map(String::as_str).unwrap_or("?");
-
         self.current_fn = name.to_string();
 
         if name == "main" {
@@ -18,7 +20,7 @@ impl CodeGen{
         self.emit("");
     }
 
-    fn add_param(&mut self, param: &Tac) {
+    pub(super) fn add_param(&mut self, param: &Tac) {
         let param_name = param.arguments.get(0).map(String::as_str).unwrap_or("?");
         let param_type = param.value_type.clone().unwrap_or(TokenType::Int);
         let is_ptr = param.is_ptr;
@@ -48,7 +50,7 @@ impl CodeGen{
         }
     }
 
-    fn add_exit_syscall(&mut self) {
+    pub(super) fn add_exit_syscall(&mut self) {
         self.emit("    ; exit main");
         self.emit("    mov rax, 0");
         self.emit("    mov rsp, rbp");

@@ -1,4 +1,7 @@
-impl Codegen {
+use super::{CodeGen, Slot};
+use crate::three_address_code::{Operator, Tac};
+
+impl CodeGen {
     fn code_gen_bin_op(&mut self, op: &str, a: Slot, b: Slot, t_offset: i32) {
         self.emit(&format!("    mov rax, {}", a.to_asm_op()));
         self.emit(&format!("    {} rax, {}", op, b.to_asm_op()));
@@ -48,7 +51,7 @@ impl Codegen {
         self.emit("");
     }
     
-    fn add_variable(&mut self, variable: &Tac) {
+    pub(super) fn add_variable(&mut self, variable: &Tac) {
         let name = variable.clone().result.unwrap();
         let t_offset = match self.get_or_alloc_slot(&name) {
             Slot::Mem(off) => off,
