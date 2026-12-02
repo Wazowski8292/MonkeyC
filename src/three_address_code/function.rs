@@ -1,6 +1,6 @@
 use super::{Tac, ThreeAddressCodeGenerator, Type};
 use crate::semantic_analyzer::TableTypes;
-use crate::variable_types::Function;
+use crate::variable_types::{Function, Modifire};
 
 impl ThreeAddressCodeGenerator {
     pub fn add_function(&mut self, function: Function) {
@@ -14,6 +14,7 @@ impl ThreeAddressCodeGenerator {
             operator: None,
             value_type: None,
             is_ptr: false,
+            visibility: function.modifire.contains(&Modifire::Public),
         };
 
         self.tac_table.push(tac);
@@ -34,6 +35,7 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: param_type,
                 is_ptr,
+                visibility: false,
             });
         }
 

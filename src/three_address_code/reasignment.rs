@@ -71,6 +71,7 @@ impl ThreeAddressCodeGenerator {
             result: Some(reassignment.name),
             value_type,
             is_ptr: false,
+            visibility: false,
         });
     }
 
@@ -89,6 +90,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(tmp.clone()),
                         value_type: value_type.clone(),
                         is_ptr: false,
+                        visibility: false,
                     });
                     tmp
                 }
@@ -106,6 +108,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(reassignment.name),
                 value_type: value_type.clone(),
                 is_ptr: false,
+                visibility: false,
             });
         } else {
             let tmp = self.next_temp();
@@ -117,6 +120,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(reassignment.name),
                 value_type: value_type.clone(),
                 is_ptr: false,
+                visibility: false,
             });
         }
     }

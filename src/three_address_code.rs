@@ -151,6 +151,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
+                    visibility: false,
                 });
                 (tmp, false)
             }
@@ -163,6 +164,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
+                    visibility: false,
                 });
                 (tmp, true)
             }
@@ -175,6 +177,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
+                    visibility: false,
                 });
                 (tmp, true)
             }
@@ -187,6 +190,7 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
+                    visibility: false,
                 });
                 (tmp, false)
             }
@@ -230,6 +234,7 @@ impl ThreeAddressCodeGenerator {
                 result: Some(result_name.clone()),
                 value_type: value_type.clone(),
                 is_ptr: false,
+                visibility: false,
             });
             left = result_name;
         }
@@ -252,6 +257,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
+                        visibility: false,
                     });
                 }
                 Value::Ref(name) => {
@@ -262,6 +268,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
+                        visibility: false,
                     });
                 }
                 _ => {
@@ -273,6 +280,7 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr,
+                        visibility: false,
                     });
                 }
             }
