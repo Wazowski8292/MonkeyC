@@ -128,7 +128,7 @@ impl SemanticAnalyzer {
             Member::Method(pos) => {
                 let mut name: String = "".to_string();
                 
-                if struct_file == Self::module_stem(&self.file_name) {
+                if Self::module_stem(&struct_file) == Self::module_stem(&self.file_name) {
                     name = format!("{}.{}", struct_def_name, &word.word.clone());
                 } else {
                     name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
