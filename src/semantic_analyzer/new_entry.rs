@@ -64,7 +64,7 @@ impl SemanticAnalyzer {
 
     fn add_struct_parameters(&mut self, inst_name: String, entry_info: Entry) {
         let word = entry_info.word.clone();
-
+        
         self.current_struct_init = None;
         self.set_value = false;
 
@@ -74,7 +74,11 @@ impl SemanticAnalyzer {
         let (target, scope) = inst_index.clone().map(|(i, s, _)| (i, s)).unwrap_or((0, Scope::Root));
 
         let struct_def = if inst_name == "self" {
-            self.table.iter().rev().find(|t| matches!(t, TableTypes::StructLiteral(_)))
+            self.table
+                .iter()
+                .rev()
+                .find(|t| matches!(t, TableTypes::StructLiteral(_)))
+                .map(|t| (t, self.file_name.as_str()))
         } else {
             Self::struct_info_of(&self.table, &inst_name)
                 .and_then(|(n, is_imported)| self.find_struct_literal_with_hint(&n, is_imported))
@@ -82,12 +86,11 @@ impl SemanticAnalyzer {
 
 
         let mut struct_def_name = String::new();
+        let mut struct_file = String::new();
         let member = match struct_def {
-            Some(TableTypes::StructLiteral(s)) => {
-                println!("asdasd {:#?}", target);
-
-
+            Some((TableTypes::StructLiteral(s), file)) => {
                 struct_def_name = s.name.clone();
+                struct_file = file.to_string();
                 if let Some(pos) =
                     s.arguments.iter().position(|a| matches!(a, TableTypes::Variable(v) if v.name.as_deref() == Some(word.word.as_str())))
                 {
@@ -123,7 +126,7 @@ impl SemanticAnalyzer {
                 self.push_member_entry(TableTypes::Reasingment(reasign));
             }
             Member::Method(pos) => {
-                let name = format!("{}.{}", struct_def_name, &word.word.clone());
+                let name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
                 let reasingment = Reasingment {
                     target: target,
                     target_scope: scope,

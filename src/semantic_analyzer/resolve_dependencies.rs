@@ -125,15 +125,23 @@ impl SemanticAnalyzer {
     }
 
     pub(super) fn find_struct_literal(&self, name: &str) -> Option<&TableTypes> {
-        self.find_struct_literal_with_hint(name, false)
+        self.find_struct_literal_with_hint(name, false).map(|(entry, _)| entry)
     }
 
-    pub(super) fn find_struct_literal_with_hint(&self, name: &str, prefer_imported: bool) -> Option<&TableTypes> {
-        let find_local = || self.table.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name));
-        let find_imported = || {
-            self.dependencies
+    pub(super) fn find_struct_literal_with_hint(&self, name: &str, prefer_imported: bool) -> Option<(&TableTypes, &str)> {
+        let find_local = || {
+            self.table
                 .iter()
-                .find_map(|dep| dep.imported.iter().find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name)))
+                .find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name))
+                .map(|t| (t, Self::module_stem(&self.file_name)))
+        };
+        let find_imported = || {
+            self.dependencies.iter().find_map(|dep| {
+                dep.imported
+                    .iter()
+                    .find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name))
+                    .map(|t| (t, Self::module_stem(&dep.file)))
+            })
         };
 
         if prefer_imported {

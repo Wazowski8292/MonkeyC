@@ -9,6 +9,7 @@ mod r#return;
 mod r#struct;
 pub mod tac;
 mod variable;
+mod dependencies;
 
 pub use tac::*;
 
@@ -32,20 +33,6 @@ struct ThreeAddressCodeGenerator {
 }
 
 impl ThreeAddressCodeGenerator {
-    fn strip_mc(file_name: &str) -> String {
-        Path::new(file_name)
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or(file_name)
-            .to_string()
-    }
-
-    fn export_if_public(&mut self, modifire: &[Modifire], name: &str) {
-        if modifire.contains(&Modifire::Public) {
-            self.exports.push(format!("{}_{}", self.file_name, name));
-        }
-    }
-
     fn new(file_name: String) -> Self {
         Self {
             file_name: Self::strip_mc(&file_name),
@@ -60,6 +47,20 @@ impl ThreeAddressCodeGenerator {
         }
     }
 
+    fn strip_mc(file_name: &str) -> String {
+        Path::new(file_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(file_name)
+            .to_string()
+    }
+
+    fn export_if_public(&mut self, modifire: &[Modifire], name: &str) {
+        if modifire.contains(&Modifire::Public) {
+            self.exports.push(format!("{}_{}", self.file_name, name));
+        }
+    }
+
     fn generate(&mut self, type_table: Vec<TableTypes>) {
         for entry in type_table.iter() {
             match entry {
@@ -67,18 +68,7 @@ impl ThreeAddressCodeGenerator {
                     self.add_structs(struct_literal.clone());
                 }
                 TableTypes::Dependencies(inc) => {
-                    let dep_file = Self::strip_mc(&inc.file);
-                    for module in &inc.modules {
-                        let import_name = format!("{}_{}", dep_file, module);
-                        if !self.imports.contains(&import_name) {
-                            self.imports.push(import_name);
-                        }
-                    }
-                    for imported in &inc.imported {
-                        if let TableTypes::StructLiteral(struct_literal) = imported {
-                            self.register_struct_fields(struct_literal);
-                        }
-                    }
+                    self.add_dependency(inc.clone());
                 }
                 _ => {}
             }
