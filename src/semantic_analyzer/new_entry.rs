@@ -126,7 +126,14 @@ impl SemanticAnalyzer {
                 self.push_member_entry(TableTypes::Reasingment(reasign));
             }
             Member::Method(pos) => {
-                let name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
+                let mut name: String = "".to_string();
+                
+                if struct_file == Self::module_stem(&self.file_name) {
+                    name = format!("{}.{}", struct_def_name, &word.word.clone());
+                } else {
+                    name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
+                }
+
                 let reasingment = Reasingment {
                     target: target,
                     target_scope: scope,
