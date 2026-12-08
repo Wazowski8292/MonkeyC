@@ -1,5 +1,5 @@
 use super::{Tac, ThreeAddressCodeGenerator, Type};
-use crate::semantic_analyzer::{Scope, TableTypes};
+use crate::semantic_analyzer::{TableTypes, Scope};
 use crate::variable_types::{Function, FunctionCall, Modifire};
 
 impl ThreeAddressCodeGenerator {
@@ -37,6 +37,7 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: param_type,
                 is_ptr,
+                 
             });
         }
 
@@ -46,12 +47,12 @@ impl ThreeAddressCodeGenerator {
 
         if function.modifire.contains(&Modifire::Public) {
             self.add_public_allias(function.clone(), parameter_length);
-        }
+        } 
     }
 
     fn add_public_allias(&mut self, function: Function, parameter_length: usize) {
         let name = function.name.clone().unwrap_or_default();
-        let function_name = format!("{}_{}", self.file_name.clone(), name);
+        let function_name = format!("{}_{}", self.file_name.clone() , name);
         let tac = Tac {
             tac_type: Type::Function,
             result: None,
@@ -66,9 +67,10 @@ impl ThreeAddressCodeGenerator {
             name: name,
             parameters: function.parameters,
             target: 0,
-            scope: Scope::Function,
+            scope: Scope::Function
         };
 
         self.add_function_call(function_call);
     }
 }
+

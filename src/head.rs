@@ -196,12 +196,13 @@ impl Head {
     }
 
     fn print_errors_and_warnings(no_warnings: bool, compile_without_warngins: bool) -> bool {
-        if error_handler::with_handler(|h| h.has_warnings()) {
+        if !no_warnings && error_handler::with_handler(|h| h.has_warnings()) {
             error_handler::with_handler(|h| h.print_all_warnings());
-        }
-        if !no_warnings && error_handler::with_handler(|h| h.has_errors()) {
-            error_handler::with_handler(|h| h.print_all_errors());
             return compile_without_warngins;
+        }
+        if error_handler::with_handler(|h| h.has_errors()) {
+            error_handler::with_handler(|h| h.print_all_errors());
+            return true;
         }
 
         false
