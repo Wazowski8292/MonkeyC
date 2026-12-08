@@ -44,13 +44,13 @@ impl CodeGen {
         self.emit(&format!("    movsd qword [rbp - {}], xmm0", t_offset));
         self.emit("");
     }
-        
+
     fn code_gen_f64_copy(&mut self, a: Slot, t_offset: i32) {
         self.emit(&format!("    movsd xmm0, qword {}", a.to_asm_op()));
         self.emit(&format!("    movsd qword [rbp - {}], xmm0", t_offset));
         self.emit("");
     }
-    
+
     pub(super) fn add_variable(&mut self, variable: &Tac) {
         let name = variable.clone().result.unwrap();
         let t_offset = match self.get_or_alloc_slot(&name) {

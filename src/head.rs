@@ -100,7 +100,9 @@ impl Head {
             h.asm_files.clear();
             h.has_error = false;
         });
-        Self { flags }
+        Self {
+            flags,
+        }
     }
 
     pub fn compile(&mut self, file_name: String) {
@@ -124,7 +126,6 @@ impl Head {
         }
     }
 
-    /// Validates and immediately compiles `dep_file` if it has not already been handled.
     pub fn compile_included_file(caller_file: String, dep_file: String, line: usize, col: usize) -> bool {
         let action = with_head(|h| {
             if h.loader.check_file_already_handled(&dep_file) || h.compiling.contains(&dep_file) {
@@ -186,6 +187,7 @@ impl Head {
                 h.asm_files.push(asm_path);
             }
         });
+
         true
     }
 

@@ -35,7 +35,6 @@ impl ThreeAddressCodeGenerator {
             result: Some(name.clone()),
             value_type: value_type.clone(),
             is_ptr: false,
-             
         });
 
         self.memory_alloc += size * 16;
@@ -50,7 +49,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(name.clone()),
                     value_type: value_type.clone(),
                     is_ptr: false,
-                     
                 });
             }
         }
@@ -68,7 +66,7 @@ impl ThreeAddressCodeGenerator {
             operator: None,
             result: Some(name.clone()),
             value_type: Some(variable.token_type.clone()),
-             
+
             is_ptr: false,
         });
 
@@ -82,7 +80,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(name.clone()),
                     value_type: Some(field_type.clone()),
                     is_ptr: false,
-                     
                 });
             }
         }

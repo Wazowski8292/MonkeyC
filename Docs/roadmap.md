@@ -11,6 +11,7 @@ These are the next things planned for the language itself.
 - **Do while loop** - it is a while loop but the condition check is at the end.
 - **Substitute embeded functions** - Rewrite embeded functions so they are writen in actuall Monkey C.
 - **Enums** — an enum is a type made up of a fixed set of named values, useful for representing something that can only be one of a few known states.
+- **Smarter parameters** - make it so you don't only have to pass the exact value as a parameter.
 
 ## Long Term Goals
 

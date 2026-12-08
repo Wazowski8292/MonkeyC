@@ -1,7 +1,7 @@
 use super::variable::Types;
-use crate::semantic_analyzer::{TableTypes, TokenType};
-use crate::report;
 use crate::error_handler::error_codes::ErrorCodes;
+use crate::report;
+use crate::semantic_analyzer::{TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Include {

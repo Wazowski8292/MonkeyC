@@ -1,6 +1,6 @@
-use monkey_c::head::{Flags, Head};
-use std::env; // Todo: I dont like having flags inside there but it is
+use monkey_c::head::{Flags, Head}; // Todo: I dont like having flags inside there but it is
 // practical
+use std::env;
 
 fn main() {
     let args: Vec<String> = env::args().collect();

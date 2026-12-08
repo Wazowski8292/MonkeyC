@@ -64,7 +64,7 @@ impl SemanticAnalyzer {
 
     fn add_struct_parameters(&mut self, inst_name: String, entry_info: Entry) {
         let word = entry_info.word.clone();
-        
+
         self.current_struct_init = None;
         self.set_value = false;
 
@@ -74,16 +74,10 @@ impl SemanticAnalyzer {
         let (target, scope) = inst_index.clone().map(|(i, s, _)| (i, s)).unwrap_or((0, Scope::Root));
 
         let struct_def = if inst_name == "self" {
-            self.table
-                .iter()
-                .rev()
-                .find(|t| matches!(t, TableTypes::StructLiteral(_)))
-                .map(|t| (t, self.file_name.as_str()))
+            self.table.iter().rev().find(|t| matches!(t, TableTypes::StructLiteral(_))).map(|t| (t, self.file_name.as_str()))
         } else {
-            Self::struct_info_of(&self.table, &inst_name)
-                .and_then(|(n, is_imported)| self.find_struct_literal_with_hint(&n, is_imported))
+            Self::struct_info_of(&self.table, &inst_name).and_then(|(n, is_imported)| self.find_struct_literal_with_hint(&n, is_imported))
         };
-
 
         let mut struct_def_name = String::new();
         let mut struct_file = String::new();
@@ -127,7 +121,7 @@ impl SemanticAnalyzer {
             }
             Member::Method(pos) => {
                 let mut name: String = "".to_string();
-                
+
                 if Self::module_stem(&struct_file) == Self::module_stem(&self.file_name) {
                     name = format!("{}.{}", struct_def_name, &word.word.clone());
                 } else {

@@ -1,5 +1,5 @@
+use super::variable::{Types, Value, Variable, parse_array_syntax};
 use crate::semantic_analyzer::{Scope, TableTypes, TokenType};
-use super::variable::{parse_array_syntax, Types, Value, Variable};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct FunctionCall {

@@ -90,12 +90,7 @@ fn main() {
         }
     }
     files.sort();
-    assert!(
-        !files.is_empty(),
-        "no .{EXTENSION} files found under {:?} (cwd: {:?})",
-        TEST_DIRS,
-        std::env::current_dir()
-    );
+    assert!(!files.is_empty(), "no .{EXTENSION} files found under {:?} (cwd: {:?})", TEST_DIRS, std::env::current_dir());
 
     let tests: Vec<Trial> = files
         .into_iter()

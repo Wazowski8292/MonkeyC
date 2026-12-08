@@ -405,7 +405,6 @@ impl SemanticAnalyzer {
             }
         }
     }
-
 }
 
 pub fn analyze_semantically(stack: Vec<Block>, file_name: String, debug: bool) {
@@ -417,7 +416,7 @@ pub fn analyze_semantically(stack: Vec<Block>, file_name: String, debug: bool) {
 
     if debug {
         debug::print(&semantic_analyzer.table.clone());
-        //println!("ahsdasd {:#?}", semantic_analyzer.dependencies);
+        //println!("ahsdasd {:#?}", semantic_analyzer.table);
     }
 
     let header = crate::head::FileHeader {

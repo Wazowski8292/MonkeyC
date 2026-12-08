@@ -1,6 +1,6 @@
-use crate::semantic_analyzer::{Scope, TableTypes, TokenType};
 use super::function_calls::FunctionCall;
-use super::variable::{parse_array_syntax, Modifire, PointerType, Types, Value, Variable};
+use super::variable::{Modifire, PointerType, Types, Value, Variable, parse_array_syntax};
+use crate::semantic_analyzer::{Scope, TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Reasingment {

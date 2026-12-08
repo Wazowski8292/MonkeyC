@@ -1,5 +1,5 @@
-use crate::semantic_analyzer::TokenType;
 use super::variable::Types;
+use crate::semantic_analyzer::TokenType;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct InlineAssembly {

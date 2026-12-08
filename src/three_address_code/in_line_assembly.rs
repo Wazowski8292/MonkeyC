@@ -10,7 +10,6 @@ impl ThreeAddressCodeGenerator {
             result: None,
             value_type: None,
             is_ptr: false,
-             
         };
 
         let power_of_two_alloc_amount = (inline_asm.alloc_size.ilog2() + 1) as usize;

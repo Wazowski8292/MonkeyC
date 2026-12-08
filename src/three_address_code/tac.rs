@@ -128,7 +128,7 @@ pub enum Type {
     Return,
     InlineAssembly,
     Jump,
-    Import,    
+    Import,
     Export,
 }
 
@@ -141,4 +141,3 @@ pub struct Tac {
     pub value_type: Option<TokenType>,
     pub is_ptr: bool,
 }
-

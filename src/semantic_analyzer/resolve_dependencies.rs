@@ -26,10 +26,7 @@ impl SemanticAnalyzer {
         crate::compile_include!(caller_file.clone(), inc.file.clone(), line, col);
         if let Some(public_table) = crate::get_public_table!(&inc.file) {
             if let Some(sym) = inc.modules.last().cloned() {
-                if let Some(entry) = public_table
-                    .iter()
-                        .find(|t| t.get_name().as_deref() == Some(sym.as_str()))
-                {
+                if let Some(entry) = public_table.iter().find(|t| t.get_name().as_deref() == Some(sym.as_str())) {
                     inc.imported.push(entry.clone());
                 } else {
                     report!(
@@ -45,8 +42,6 @@ impl SemanticAnalyzer {
             } else {
                 inc.imported.extend(public_table.iter().cloned());
             }
-        } else {
-            println!("DEBUG: no public table found for {}", inc.file);
         }
 
         let dep = inc.clone();
@@ -114,10 +109,7 @@ impl SemanticAnalyzer {
     pub(super) fn resolve_in_dependency(&self, mod_name: &str, symbol: &str) -> Option<(usize, Scope, ResolveType)> {
         for (dep_idx, dep) in self.dependencies.iter().enumerate() {
             if Self::module_stem(&dep.file) == mod_name && (dep.modules.iter().any(|m| m == symbol) || dep.every_module) {
-                println!("Found imported module {} for symbol {}; {:?}", mod_name, symbol, dep.imported);
-
                 if let Some(res) = Self::find_in_imported(&dep.imported, dep_idx, symbol) {
-                    println!("Found imported module {} for symbol {}; {:?}", mod_name, symbol, dep.imported);
                     return Some(res);
                 }
             }
@@ -153,11 +145,7 @@ impl SemanticAnalyzer {
             })
         };
 
-        if prefer_imported {
-            find_imported().or_else(find_local)
-        } else {
-            find_local().or_else(find_imported)
-        }
+        if prefer_imported { find_imported().or_else(find_local) } else { find_local().or_else(find_imported) }
     }
 
     pub(super) fn lookup_function(&self, fc_name: &str, fc_scope: Scope, fc_target: usize) -> Option<(&Function, bool)> {

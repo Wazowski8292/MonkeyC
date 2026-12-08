@@ -100,7 +100,9 @@ impl CodeGen {
                     self.emit(&format!("    jmp {}", label));
                     self.emit("");
                 }
-                Type::Import | Type::Export => {todo!();}
+                Type::Import | Type::Export => {
+                    todo!();
+                }
             }
         }
         if !self.current_fn.is_empty() {

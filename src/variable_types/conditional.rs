@@ -1,5 +1,5 @@
-use crate::semantic_analyzer::{TableTypes, TokenType};
 use super::variable::{Types, Variable};
+use crate::semantic_analyzer::{TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Conditional {

@@ -14,7 +14,6 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: self.current_return_type.clone(),
                 is_ptr: false,
-                 
             });
             return;
         }

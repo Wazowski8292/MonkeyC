@@ -8,7 +8,7 @@ impl CodeGen {
         self.emit("    ret");
         self.emit("");
     }
-    
+
     pub(super) fn add_get_return(&mut self, get_return: &Tac) {
         let t_offset = match self.get_or_alloc_slot(&get_return.clone().result.unwrap()) {
             Slot::Mem(off) => off,
@@ -36,7 +36,6 @@ impl CodeGen {
                 result: tac.result.clone(),
                 value_type: tac.value_type.clone(),
                 is_ptr: tac.is_ptr,
-                 
             });
 
             let slot = self.get_or_alloc_slot(value);

@@ -28,7 +28,9 @@ pub struct FileLoader {
 
 impl FileLoader {
     pub fn new() -> Self {
-        Self { token_cache: vec![] }
+        Self {
+            token_cache: vec![],
+        }
     }
 
     fn check_file_type(file_name: &str) -> bool {
@@ -84,10 +86,7 @@ impl FileLoader {
     }
 
     pub fn get_public_modules(&self, file_name: &str) -> Option<Vec<TableTypes>> {
-        self.token_cache
-            .iter()
-            .find(|dependency| dependency.file_name == file_name)
-            .map(|header| header.public_modules.clone())
+        self.token_cache.iter().find(|dependency| dependency.file_name == file_name).map(|header| header.public_modules.clone())
     }
 
     pub fn _print_table(&self) {

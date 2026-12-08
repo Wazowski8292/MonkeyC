@@ -11,7 +11,6 @@ impl ThreeAddressCodeGenerator {
             operator: None,
             value_type: None,
             is_ptr: false,
-             
         };
 
         for parameter in call.parameters.unwrap_or_default() {

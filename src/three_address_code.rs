@@ -1,5 +1,6 @@
 mod conditional;
 mod debug;
+mod dependencies;
 mod function;
 mod function_calls;
 mod in_line_assembly;
@@ -9,7 +10,6 @@ mod r#return;
 mod r#struct;
 pub mod tac;
 mod variable;
-mod dependencies;
 
 pub use tac::*;
 
@@ -48,11 +48,7 @@ impl ThreeAddressCodeGenerator {
     }
 
     fn strip_mc(file_name: &str) -> String {
-        Path::new(file_name)
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or(file_name)
-            .to_string()
+        Path::new(file_name).file_stem().and_then(|s| s.to_str()).unwrap_or(file_name).to_string()
     }
 
     fn export_if_public(&mut self, modifire: &[Modifire], name: &str) {
@@ -169,7 +165,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
-                     
                 });
                 (tmp, false)
             }
@@ -182,7 +177,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
-                     
                 });
                 (tmp, true)
             }
@@ -195,7 +189,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: true,
-                     
                 });
                 (tmp, true)
             }
@@ -208,7 +201,6 @@ impl ThreeAddressCodeGenerator {
                     result: Some(tmp.clone()),
                     value_type,
                     is_ptr: false,
-                     
                 });
                 (tmp, false)
             }
@@ -252,7 +244,6 @@ impl ThreeAddressCodeGenerator {
                 result: Some(result_name.clone()),
                 value_type: value_type.clone(),
                 is_ptr: false,
-                 
             });
             left = result_name;
         }
@@ -275,7 +266,6 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
-                         
                     });
                 }
                 Value::Ref(name) => {
@@ -286,7 +276,6 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr: true,
-                         
                     });
                 }
                 _ => {
@@ -298,7 +287,6 @@ impl ThreeAddressCodeGenerator {
                         result: Some(target),
                         value_type,
                         is_ptr,
-                         
                     });
                 }
             }

@@ -1,5 +1,5 @@
-use crate::variable_types::Include;
 use crate::semantic_analyzer::TableTypes;
+use crate::variable_types::Include;
 
 use super::ThreeAddressCodeGenerator;
 
@@ -20,10 +20,9 @@ impl ThreeAddressCodeGenerator {
                         self.imports.push(import_name);
                     }
                 }
-                
+
                 self.register_struct_fields(struct_literal);
             }
         }
-
     }
 }

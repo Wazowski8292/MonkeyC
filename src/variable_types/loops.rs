@@ -1,6 +1,6 @@
-use crate::semantic_analyzer::{TableTypes, TokenType};
 use super::reasignment::Reasingment;
 use super::variable::{Types, Variable};
+use crate::semantic_analyzer::{TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Loop {

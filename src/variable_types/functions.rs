@@ -1,5 +1,5 @@
-use crate::semantic_analyzer::{TableTypes, TokenType};
 use super::variable::{Modifire, Types};
+use crate::semantic_analyzer::{TableTypes, TokenType};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Function {
