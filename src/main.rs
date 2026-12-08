@@ -10,14 +10,17 @@ fn main() {
     head.compile(file_name);
 }
 
+fn set_once(flag: &mut bool, arg: &str) -> Option<()> {
+    if *flag {
+        eprintln!("{arg} flag has been repeated");
+        return None;
+    }
+    *flag = true;
+    Some(())
+}
+
 fn parse_parameters(args: Vec<String>) -> Option<(Flags, String)> {
-    let mut flags = Flags {
-        parser_debug: false,
-        semantic_analyzer_debug: false,
-        tac_debug: false,
-        full_debug: false,
-        keep_asm: false,
-    };
+    let mut flags = Flags::default();
 
     let mut file_name: String = "".to_string();
     for arg in args.iter().skip(1) {
@@ -26,49 +29,18 @@ fn parse_parameters(args: Vec<String>) -> Option<(Flags, String)> {
                 print_help();
                 return None;
             }
-            "-pd" => {
-                if !flags.parser_debug {
-                    flags.parser_debug = true
-                } else {
-                    eprintln!("-pd tag has been repeated");
-                    return None;
-                }
-            }
-            "-sd" => {
-                if !flags.semantic_analyzer_debug {
-                    flags.semantic_analyzer_debug = true
-                } else {
-                    eprintln!("-sd tag has been repeated");
-                    return None;
-                }
-            }
-            "-td" => {
-                if !flags.tac_debug {
-                    flags.tac_debug = true
-                } else {
-                    eprintln!("-td tag has been repeated");
-                    return None;
-                }
-            }
+            "-pd" => set_once(&mut flags.parser_debug, &arg)?,
+            "-sd" => set_once(&mut flags.semantic_analyzer_debug, &arg)?,
+            "-td" => set_once(&mut flags.tac_debug, &arg)?,
             "-dd" | "-v" => {
-                if !flags.full_debug {
-                    flags.full_debug = true;
-                    flags.tac_debug = true;
-                    flags.semantic_analyzer_debug = true;
-                    flags.parser_debug = true;
-                } else {
-                    eprint!("-dd tag has been repeated");
-                    return None;
-                }
+                set_once(&mut flags.full_debug, &arg)?;
+                flags.parser_debug = true;
+                flags.semantic_analyzer_debug = true;
+                flags.tac_debug = true;
             }
-            "-asm" | "--keep-asm" => {
-                if !flags.keep_asm {
-                    flags.keep_asm = true;
-                } else {
-                    eprintln!("{} tag has been repeated", arg);
-                    return None;
-                }
-            }
+            "-asm" | "--keep-asm" => set_once(&mut flags.keep_asm, &arg)?,
+            "-nwar" | "--no-warnings" => set_once(&mut flags.no_warnings, &arg)?, 
+            "-swar" | "--strict-warnings" => set_once(&mut &mut flags.strict_warnings, &arg)?,
 
             _ if arg.ends_with(".MC") => {
                 let name = arg.trim_matches('"');
@@ -105,18 +77,22 @@ fn print_help() {
 
         -h or --help: This print out this text.
         
-        ## Compiler development
-
-        -dd or -v: This will do every debug print with 1 flag.
-        -pd: This shows the output of the parser ones it has all ready proces the code.
-        -sd: This shows the output of the semantic debuger and all of the vatiables when the process is finished.
-        -td: This shows the output of the three address code generator.
-
         ## Compiler 
 
-        -asm or --keep-asm: Keep the generated .asm files after assembling and linking.
-        : This warns you of all the posible errors there maight be.
-        : This doesn't let you compile with warnings.
+        ### Warnings
+            
+            -asm or --keep-asm: Keep the generated .asm files after assembling and linking.
+            -nwar or --no-warnings: This eliminates all the possible warnings the compiler returns.
+            -swar or --strict-warnings: This doesn't let you compile with warnings.
+        
+
+        ## Compiler development
+
+            -dd or -v: This will do every debug print with 1 flag.
+            -pd: This shows the output of the parser ones it has all ready proces the code.
+            -sd: This shows the output of the semantic debuger and all of the vatiables when the process is finished.
+            -td: This shows the output of the three address code generator.
+
 
         If you want some extra information or just want to look at the documentation you can read 
         the readme and the docs folder or go to this link: https://github.com/Wazowski8292/MonkeyC

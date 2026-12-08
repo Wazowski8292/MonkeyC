@@ -18,6 +18,8 @@ pub struct Flags {
     pub tac_debug: bool,
     pub full_debug: bool,
     pub keep_asm: bool,
+    pub no_warnings: bool,
+    pub strict_warnings: bool,
 }
 
 impl Default for Flags {
@@ -28,6 +30,8 @@ impl Default for Flags {
             tac_debug: false,
             full_debug: false,
             keep_asm: false,
+            no_warnings: false,
+            strict_warnings: false,
         }
     }
 }
@@ -173,7 +177,7 @@ impl Head {
             (table, h.has_error)
         });
 
-        if Self::print_errors_and_warnings() || dep_error {
+        if Self::print_errors_and_warnings(flags.no_warnings, flags.strict_warnings) || dep_error {
             with_head(|h| h.has_error = true);
             return false;
         }
@@ -191,13 +195,13 @@ impl Head {
         true
     }
 
-    fn print_errors_and_warnings() -> bool {
+    fn print_errors_and_warnings(no_warnings: bool, compile_without_warngins: bool) -> bool {
         if error_handler::with_handler(|h| h.has_warnings()) {
             error_handler::with_handler(|h| h.print_all_warnings());
         }
-        if error_handler::with_handler(|h| h.has_errors()) {
+        if !no_warnings && error_handler::with_handler(|h| h.has_errors()) {
             error_handler::with_handler(|h| h.print_all_errors());
-            return true;
+            return compile_without_warngins;
         }
 
         false

@@ -69,6 +69,7 @@ impl SemanticAnalyzer {
         let mut i = 0;
         while i + 2 < words.len() {
             if words[i + 1].word == "::" && self.has_dependency_stem(&words[i].word) {
+                println!("asdasd");
                 let mod_name = words[i].word.clone();
                 let symbol = words[i + 2].word.clone();
 
