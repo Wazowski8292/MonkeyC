@@ -12,6 +12,7 @@ pub enum ErrorCodes {
     FileNotFound,
     FileNotMonkeyC,
     TryiedToModifyConst,
+    TriedToEspecifyModuleWithoutImport,
 }
 
 impl ErrorCodes {
@@ -29,6 +30,7 @@ impl ErrorCodes {
             ErrorCodes::FileNotFound => "File not found".to_string(),
             ErrorCodes::FileNotMonkeyC => "File is not Monkey C".to_string(),
             ErrorCodes::TryiedToModifyConst => "Tryied to modify const".to_string(),
+            ErrorCodes::TriedToEspecifyModuleWithoutImport => "Tried to specify module without import ".to_string(),
         }
     }
 
@@ -46,6 +48,7 @@ impl ErrorCodes {
             ErrorCodes::FileNotFound => "E010".to_string(),
             ErrorCodes::FileNotMonkeyC => "E011".to_string(),
             ErrorCodes::TryiedToModifyConst => "E012".to_string(),
+            ErrorCodes::TriedToEspecifyModuleWithoutImport => "E013".to_string(),
         }
     }
 

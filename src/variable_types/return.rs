@@ -16,9 +16,9 @@ impl Types for Return {
         }
     }
 
-    fn add_arguments(&mut self, argument: String) {
+    fn add_arguments(&mut self, argument: String, file_name: &str, line: usize, char_num: usize) {
         if let Some(ref mut val) = self.value {
-            val.add_arguments(argument);
+            val.add_arguments(argument, file_name, line, char_num);
         }
     }
 }

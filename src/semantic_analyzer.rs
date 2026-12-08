@@ -91,7 +91,6 @@ impl SemanticAnalyzer {
                 Block::Collection(blocks) => {
                     if let Some(TableTypes::InlineAssembly(asm)) = self.active_table().last_mut() {
                         for block in blocks {
-                            println!("{:?}", 5);
                             asm::add_inline_asm(asm, block.clone());
                         }
                     } else {
@@ -264,6 +263,9 @@ impl SemanticAnalyzer {
                 return true;
             }
             TokenType::Import => {
+                if let Some(TableTypes::Dependencies(include)) = self.active_table().last_mut() {
+                    include.every_module = false;
+                }
                 return false;
             }
             TokenType::Const | TokenType::Public => {

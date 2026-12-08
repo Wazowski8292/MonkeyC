@@ -231,28 +231,6 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Check that a variable declaration's literal value matches the declared type.
-    /// Called when a new `Variable` entry gets its first value word and already has a name.
-    pub(super) fn check_variable_literal_type(&self, var_type: &TokenType, value_word: &Word) {
-        let literal_token = TokenType::from_str(&value_word.word);
-        let literal_declared = match literal_token.literal_type() {
-            Some(t) => t,
-            None => return, // not a literal — nothing to check here
-        };
-
-        if &literal_declared != var_type {
-            report!(
-                self.file_name.clone(),
-                crate::error_handler::error_codes::ErrorCodes::TypeMismatch,
-                value_word.line.unwrap_or(0),
-                value_word.char_num.unwrap_or(0),
-                "Type mismatch. Expected: {}, Found: {}",
-                var_type.to_str(),
-                literal_declared.to_str(),
-            );
-        }
-    }
-
     /// Check for variable redeclaration inside the currently active scope.
     pub(super) fn check_redeclared_variable(&self, name: &str, word: &Word) {
         let table = self.active_table_ref();
@@ -323,20 +301,14 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Check that a symbol referenced inside a `return` expression exists in the current
-    /// function's scope (or at root level). Reports an error when the identifier is
-    /// unknown — exactly the same rule as for identifiers in assignments.
     pub(super) fn check_return_expression_defined(&self, word: &Word, index: &Option<(usize, Scope, ResolveType)>) {
         if index.is_none() {
             let token = TokenType::from_str(&word.word);
-            // Only flag plain identifiers (not operators, literals, …)
             if token == TokenType::Unknow
                 && !word.word.starts_with("self[")
                 && word.word != "self"
                 && !self.modifiers.contains(&Modifiers::InForLoop)
             {
-                // Also search struct method parameters — they are not found by the normal
-                // resolve chain when we are inside a struct literal body.
                 let found_in_struct_method = self.table.iter().find_map(|entry| {
                     if let TableTypes::StructLiteral(s) = entry {
                         s.functions.iter().find_map(|f| {

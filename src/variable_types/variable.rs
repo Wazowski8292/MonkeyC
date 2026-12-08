@@ -1,9 +1,11 @@
 use super::function_calls::FunctionCall;
+use crate::error_handler::error_codes::ErrorCodes;
+use crate::report;
 use crate::semantic_analyzer::TokenType;
 
 pub trait Types {
     fn new(token: TokenType) -> Self;
-    fn add_arguments(&mut self, argument: String);
+    fn add_arguments(&mut self, argument: String, file_name: &str, line: usize, char_num: usize);
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -92,7 +94,7 @@ impl Types for Variable {
         }
     }
 
-    fn add_arguments(&mut self, argument: String) {
+    fn add_arguments(&mut self, argument: String, file_name: &str, line: usize, char_num: usize) {
         if self.name.is_none() {
             if let Some((arr_name, size_str)) = parse_array_syntax(&argument) {
                 self.name = Some(arr_name);
@@ -102,6 +104,22 @@ impl Types for Variable {
                 self.name = Some(argument);
             }
         } else {
+            if self.name.as_deref() != Some("_") {
+                if let Some(literal_declared) = TokenType::from_str(&argument).literal_type() {
+                    if literal_declared != self.token_type {
+                        report!(
+                            file_name.to_string(),
+                            ErrorCodes::TypeMismatch,
+                            line,
+                            char_num,
+                            "Type mismatch. Expected: {}, Found: {}",
+                            self.token_type.to_str(),
+                            literal_declared.to_str(),
+                        );
+                    }
+                }
+            }
+
             if let Some((arr_name, idx_str)) = parse_array_syntax(&argument) {
                 self.value.get_or_insert_with(Vec::new).push(Value::Index(arr_name, idx_str));
             } else {

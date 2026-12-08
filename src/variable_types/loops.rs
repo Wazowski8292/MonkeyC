@@ -25,7 +25,7 @@ impl Types for Loop {
         }
     }
 
-    fn add_arguments(&mut self, mut argument: String) {
+    fn add_arguments(&mut self, mut argument: String, file_name: &str, line: usize, char_num: usize) {
         let is_first_for_arg = self.token_type == TokenType::ForLoop && argument.ends_with(',');
 
         match self.condition.last_mut() {
@@ -34,7 +34,7 @@ impl Types for Loop {
                     argument.pop();
                 }
 
-                variable.add_arguments(argument);
+                variable.add_arguments(argument, file_name, line, char_num);
 
                 if is_first_for_arg {
                     if self.condition.len() == 1 {
@@ -53,7 +53,7 @@ impl Types for Loop {
                 if reasign.name.is_empty() {
                     reasign.name = argument;
                 } else {
-                    reasign.add_arguments(argument);
+                    reasign.add_arguments(argument, file_name, line, char_num);
                 }
             }
             Some(TableTypes::Unknown) => {

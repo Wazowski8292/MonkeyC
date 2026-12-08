@@ -19,7 +19,7 @@ impl Types for FunctionCall {
         }
     }
 
-    fn add_arguments(&mut self, argument: String) {
+    fn add_arguments(&mut self, argument: String, _file_name: &str, _line: usize, _char_num: usize) {
         let table_type = if let Some((arr_name, idx_str)) = parse_array_syntax(&argument) {
             let mut v = Variable::new(TokenType::Unknow);
             v.value = Some(vec![Value::Index(arr_name, idx_str)]);

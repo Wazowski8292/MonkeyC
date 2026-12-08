@@ -24,18 +24,11 @@ impl SemanticAnalyzer {
         self.check_parameter_error(entry_info.clone(), argument_variable_info.clone());
         self.check_pointer_type(entry_info.clone(), argument_variable_info.clone());
 
-        // Peek at the last entry immutably to extract info needed for checks,
-        // before taking a mutable borrow below.
-        let (var_needs_name, var_type_for_literal, fn_needs_name, in_return_expr) = match self.active_table_ref().last() {
-            Some(TableTypes::Variable(var)) => {
-                // var_needs_name: variable exists but hasn't received its name yet.
-                let needs_name = var.name.is_none() && token == TokenType::Unknow;
-                let var_type = if var.name.is_some() { Some(var.token_type.clone()) } else { None };
-                (needs_name, var_type, false, false)
-            }
-            Some(TableTypes::Function(f)) => (false, None, f.name.is_none(), false),
-            Some(TableTypes::Return(_)) => (false, None, false, true),
-            _ => (false, None, false, false),
+        let (var_needs_name, fn_needs_name, in_return_expr) = match self.active_table_ref().last() {
+            Some(TableTypes::Variable(var)) => (var.name.is_none() && token == TokenType::Unknow, false, false),
+            Some(TableTypes::Function(f)) => (false, f.name.is_none(), false),
+            Some(TableTypes::Return(_)) => (false, false, true),
+            _ => (false, false, false),
         };
 
         // --- check: undefined symbol in return expression ---
@@ -53,19 +46,18 @@ impl SemanticAnalyzer {
             self.check_duplicate_function(&word.word, &word);
         }
 
-        // --- check: literal type mismatch on variable declaration ---
-        if let Some(var_type) = var_type_for_literal {
-            self.check_variable_literal_type(&var_type, &word);
-        }
+        let file_name = self.file_name.clone();
+        let line = word.line.unwrap_or(0);
+        let char_num = word.char_num.unwrap_or(0);
 
         let new_entry = match self.active_table().last_mut() {
             Some(entry) => entry,
             None => {
                 report!(
-                    self.file_name.clone(),
+                    file_name,
                     crate::error_handler::error_codes::ErrorCodes::MissingEntry,
-                    word.line.unwrap_or(0),
-                    word.char_num.unwrap_or(0),
+                    line,
+                    char_num,
                     "There wasn't a last entry"
                 );
                 return;
@@ -74,14 +66,14 @@ impl SemanticAnalyzer {
 
         if argument_variable_info.in_nested_call {
             if let Some(fc) = Self::pending_call_in_mut(new_entry) {
-                fc.add_arguments(word.word.clone());
+                fc.add_arguments(word.word.clone(), &file_name, line, char_num);
                 Self::add_caller_info_on_call(fc, index, word.word);
                 return;
             }
         }
 
         let is_dependency = matches!(new_entry, TableTypes::Dependencies(_));
-        new_entry.add_arguments(word.word.clone());
+        new_entry.add_arguments(word.word.clone(), &file_name, line, char_num);
 
         if let Some((idx, scope, expected_type)) = Self::add_caller_info(new_entry, index, &word) {
             self.check_func_return_type(idx, scope, expected_type, &word);

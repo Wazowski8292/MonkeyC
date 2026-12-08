@@ -61,18 +61,18 @@ impl TableTypes {
         }
     }
 
-    pub fn add_arguments(&mut self, argument: String) {
+    pub fn add_arguments(&mut self, argument: String, file_name: &str, line: usize, char_num: usize) {
         match self {
-            TableTypes::Variable(var) => var.add_arguments(argument),
-            TableTypes::Function(fun) => fun.add_arguments(argument),
-            TableTypes::Reasingment(reasing) => reasing.add_arguments(argument),
-            TableTypes::FunctionCall(fc) => fc.add_arguments(argument),
-            TableTypes::Conditional(con) => con.add_arguments(argument),
-            TableTypes::Loop(while_loop) => while_loop.add_arguments(argument),
-            TableTypes::Return(returns) => returns.add_arguments(argument),
-            TableTypes::StructLiteral(struct_literal) => struct_literal.add_arguments(argument),
-            TableTypes::InlineAssembly(asm) => asm.add_arguments(argument),
-            TableTypes::Dependencies(dependency) => dependency.add_arguments(argument),
+            TableTypes::Variable(var) => var.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Function(fun) => fun.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Reasingment(reasing) => reasing.add_arguments(argument, file_name, line, char_num),
+            TableTypes::FunctionCall(fc) => fc.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Conditional(con) => con.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Loop(while_loop) => while_loop.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Return(returns) => returns.add_arguments(argument, file_name, line, char_num),
+            TableTypes::StructLiteral(struct_literal) => struct_literal.add_arguments(argument, file_name, line, char_num),
+            TableTypes::InlineAssembly(asm) => asm.add_arguments(argument, file_name, line, char_num),
+            TableTypes::Dependencies(dependency) => dependency.add_arguments(argument, file_name, line, char_num),
             _ => {}
         }
     }

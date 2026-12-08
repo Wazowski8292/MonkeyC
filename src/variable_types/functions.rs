@@ -21,7 +21,7 @@ impl Types for Function {
         }
     }
 
-    fn add_arguments(&mut self, argument: String) {
+    fn add_arguments(&mut self, argument: String, _file_name: &str, _line: usize, _char_num: usize) {
         if self.name.is_none() {
             self.name = Some(argument.clone());
         } else {

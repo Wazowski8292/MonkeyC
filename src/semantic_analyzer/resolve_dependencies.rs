@@ -23,11 +23,13 @@ impl SemanticAnalyzer {
             return;
         }
 
-        if inc.modules.is_empty() {
-            crate::compile_include!(caller_file, inc.file.clone(), line, col);
-        } else if let Some(sym) = inc.modules.last().cloned() {
-            if let Some(public_table) = crate::get_public_table!(&inc.file) {
-                if let Some(entry) = public_table.iter().find(|t| t.get_name().as_deref() == Some(sym.as_str())) {
+        crate::compile_include!(caller_file.clone(), inc.file.clone(), line, col);
+        if let Some(public_table) = crate::get_public_table!(&inc.file) {
+            if let Some(sym) = inc.modules.last().cloned() {
+                if let Some(entry) = public_table
+                    .iter()
+                        .find(|t| t.get_name().as_deref() == Some(sym.as_str()))
+                {
                     inc.imported.push(entry.clone());
                 } else {
                     report!(
@@ -40,7 +42,11 @@ impl SemanticAnalyzer {
                         inc.file
                     );
                 }
+            } else {
+                inc.imported.extend(public_table.iter().cloned());
             }
+        } else {
+            println!("DEBUG: no public table found for {}", inc.file);
         }
 
         let dep = inc.clone();
@@ -107,8 +113,11 @@ impl SemanticAnalyzer {
 
     pub(super) fn resolve_in_dependency(&self, mod_name: &str, symbol: &str) -> Option<(usize, Scope, ResolveType)> {
         for (dep_idx, dep) in self.dependencies.iter().enumerate() {
-            if Self::module_stem(&dep.file) == mod_name && dep.modules.iter().any(|m| m == symbol) {
+            if Self::module_stem(&dep.file) == mod_name && (dep.modules.iter().any(|m| m == symbol) || dep.every_module) {
+                println!("Found imported module {} for symbol {}; {:?}", mod_name, symbol, dep.imported);
+
                 if let Some(res) = Self::find_in_imported(&dep.imported, dep_idx, symbol) {
+                    println!("Found imported module {} for symbol {}; {:?}", mod_name, symbol, dep.imported);
                     return Some(res);
                 }
             }

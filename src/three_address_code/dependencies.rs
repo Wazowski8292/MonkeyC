@@ -12,7 +12,6 @@ impl ThreeAddressCodeGenerator {
                 self.imports.push(import_name);
             }
         }
-        println!("{:?}", inc.imported);
         for imported in &inc.imported {
             if let TableTypes::StructLiteral(struct_literal) = imported {
                 for method in struct_literal.functions.iter() {
