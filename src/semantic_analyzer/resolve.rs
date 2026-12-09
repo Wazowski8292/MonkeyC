@@ -71,6 +71,7 @@ impl SemanticAnalyzer {
         let lookup_name = parse_array_syntax(&name).map(|(array_name, _)| array_name).unwrap_or(name);
 
         if let Some((_, mod_name)) = self.qualified_imports.iter().rev().find(|(sym, _)| sym == &lookup_name) {
+
             if let Some(res) = self.resolve_in_dependency(mod_name, &lookup_name) {
                 return Some(res);
             }

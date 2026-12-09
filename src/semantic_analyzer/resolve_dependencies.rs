@@ -3,11 +3,13 @@ use crate::error_handler::error_codes::ErrorCodes;
 use crate::parser::Word;
 use crate::report;
 use crate::variable_types::Function;
-use std::path::Path;
 
 impl SemanticAnalyzer {
     pub(super) fn module_stem(file_name: &str) -> &str {
-        Path::new(file_name).file_stem().and_then(|s| s.to_str()).unwrap_or(file_name)
+        match file_name.rfind('.') {
+            Some(i) if i > 0 => &file_name[..i],
+            _ => file_name,
+        }
     }
 
     pub(super) fn update_dependency_entry(&mut self, word: &Word) {
@@ -22,7 +24,6 @@ impl SemanticAnalyzer {
         if inc.file.is_empty() {
             return;
         }
-
         crate::compile_include!(caller_file.clone(), inc.file.clone(), line, col);
         if let Some(public_table) = crate::get_public_table!(&inc.file) {
             if let Some(sym) = inc.modules.last().cloned() {
@@ -69,12 +70,13 @@ impl SemanticAnalyzer {
         let mut i = 0;
         while i + 2 < words.len() {
             if words[i + 1].word == "::" && self.has_dependency_stem(&words[i].word) {
-                println!("asdasd");
                 let mod_name = words[i].word.clone();
                 let symbol = words[i + 2].word.clone();
 
                 if self.is_qualified_module_symbol(&mod_name, &symbol) {
+
                     self.qualified_imports.push((symbol.clone(), mod_name));
+
                     words[i] = Word {
                         word: symbol,
                         line: words[i + 2].line,
@@ -102,7 +104,7 @@ impl SemanticAnalyzer {
     pub(super) fn is_qualified_module_symbol(&self, mod_name: &str, symbol: &str) -> bool {
         self.dependencies.iter().any(|dep| {
             Self::module_stem(&dep.file) == mod_name
-                && dep.modules.iter().any(|m| m == symbol)
+                && (dep.modules.iter().any(|m| m == symbol) || dep.every_module)
                 && dep.imported.iter().any(|t| t.get_name().as_deref() == Some(symbol))
         })
     }
