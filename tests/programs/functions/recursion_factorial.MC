@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 fn fact(int n) -> int {
     if (n < 2) {
         return 1;
@@ -8,12 +10,13 @@ fn fact(int n) -> int {
 }
 
 fn main() {
+    std/Output::Print printer;
     int a = fact(1);
-    print_int(a);
+    printer::intiger(a);
     int b = fact(5);
-    print_int(b);
+    printer::intiger(b);
     int c = fact(6);
-    print_int(c);
+    printer::intiger(c);
 }
 # expect: 1
 # expect: 120

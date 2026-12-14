@@ -1,20 +1,13 @@
 use super::{ResolveType, Scope, SemanticAnalyzer, TableTypes, TokenType};
-use crate::enbeded_funcs::FUNCTIONS;
 use crate::variable_types::parse_array_syntax;
 
 pub(super) type Resolution = (usize, Scope, ResolveType);
-
-fn embedded_func_index(name: &str) -> Option<usize> {
-    FUNCTIONS.iter().position(|func| func.name == name)
-}
 
 fn scope_for_level(nest_level: usize) -> Scope {
     if nest_level == 0 { Scope::Root } else { Scope::Function }
 }
 
 fn find_in_level(name: &str, table: &[TableTypes], nest_level: usize) -> Option<Resolution> {
-    let embedded = embedded_func_index(name);
-
     table.iter().enumerate().find_map(|(idx, entry)| match entry {
         TableTypes::Variable(v) if v.name.as_deref() == Some(name) => {
             let is_last = idx + 1 == table.len();
@@ -24,7 +17,7 @@ fn find_in_level(name: &str, table: &[TableTypes], nest_level: usize) -> Option<
         }
         TableTypes::Function(f) if f.name.as_deref() == Some(name) => Some((idx, scope_for_level(nest_level), ResolveType::Function)),
         TableTypes::StructLiteral(s) if s.name == name => Some((idx, scope_for_level(nest_level), ResolveType::Struct)),
-        _ => embedded.map(|index| (index, Scope::EnbedFunc, ResolveType::Function)),
+        _ => None,
     })
 }
 

@@ -1,11 +1,14 @@
+include std/Output.MC;
+
 fn square(int n) -> int {
     return n * n;
 }
 
 fn main() {
+    std/Output::Print printer;
     for(int i = 1, i < 5, i += 1) {
         int square = square(i)
-        print_int(square);
+        printer::intiger(square);
     }
 }
 # expect: 1

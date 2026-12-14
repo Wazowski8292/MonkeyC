@@ -1,5 +1,4 @@
 pub mod code_generator;
-pub mod enbeded_funcs;
 pub mod error_handler;
 pub mod head;
 pub mod parser;

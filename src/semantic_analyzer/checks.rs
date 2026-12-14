@@ -27,7 +27,7 @@ impl SemanticAnalyzer {
         };
 
         if let Some(expected_type) = expected_type {
-            let actual_type = token.literal_type().or_else(|| self.declared_type_of(&index));
+            let actual_type = token.literal_type().or_else(|| self.declared_type_of(&word.word, &index));
 
             if let Some(actual_type) = actual_type {
                 if actual_type != expected_type {
@@ -210,31 +210,74 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn declared_type_of(&self, index: &Option<(usize, Scope, ResolveType)>) -> Option<TokenType> {
-        let (idx, scope, _) = index.as_ref()?;
-
-        let entry = match scope {
-            Scope::Root => self.table.get(*idx),
-            Scope::Function => self.table.iter().find_map(|t| if let TableTypes::Function(f) = t { f.table.get(*idx) } else { None }),
-            Scope::Parameter => self
-                .table
-                .iter()
-                .find_map(|t| if let TableTypes::Function(f) = t { f.parameters.as_ref().and_then(|p| p.get(*idx)) } else { None }),
-            Scope::EnbedFunc | Scope::Imported(_) => {
-                todo!()
+    fn find_var_type_in_chain(table: &[TableTypes], name: &str, level: usize, max_nesting: usize) -> Option<TokenType> {
+        if level < max_nesting {
+            let child = match table.last() {
+                Some(TableTypes::Function(f)) => Some(&f.table),
+                Some(TableTypes::Conditional(c)) => Some(&c.table),
+                Some(TableTypes::Loop(l)) => Some(&l.table),
+                Some(TableTypes::StructLiteral(s)) => Some(&s.functions),
+                _ => None,
+            };
+            if let Some(child) = child {
+                if let Some(found) = Self::find_var_type_in_chain(child, name, level + 1, max_nesting) {
+                    return Some(found);
+                }
             }
-        };
+        }
 
-        match entry {
-            Some(TableTypes::Variable(v)) => Some(v.token_type.clone()),
+        table.iter().find_map(|entry| match entry {
+            TableTypes::Variable(v) if v.name.as_deref() == Some(name) => Some(v.token_type.clone()),
+            _ => None,
+        })
+    }
+
+    fn find_loop_var_type(table: &[TableTypes], name: &str) -> Option<TokenType> {
+        match table.last() {
+            Some(TableTypes::Function(f)) => Self::find_loop_var_type(&f.table, name),
+            Some(TableTypes::Conditional(c)) => Self::find_loop_var_type(&c.table, name),
+            Some(TableTypes::Loop(l)) => Self::find_loop_var_type(&l.table, name).or_else(|| {
+                if l.condition.len() > 1
+                    && let Some(TableTypes::Variable(v)) = l.condition.first()
+                    && v.name.as_deref() == Some(name)
+                {
+                    Some(v.token_type.clone())
+                } else {
+                    None
+                }
+            }),
             _ => None,
         }
     }
 
-    /// Check for variable redeclaration inside the currently active scope.
+    fn declared_type_of(&self, raw_name: &str, index: &Option<(usize, Scope, ResolveType)>) -> Option<TokenType> {
+        let (idx, scope, _) = index.as_ref()?;
+        let lookup_name = crate::variable_types::parse_array_syntax(raw_name)
+            .map(|(arr, _)| arr)
+            .unwrap_or_else(|| raw_name.to_string());
+
+        match scope {
+            Scope::Root => match self.table.get(*idx) {
+                Some(TableTypes::Variable(v)) => Some(v.token_type.clone()),
+                _ => None,
+            },
+            Scope::Function => Self::find_var_type_in_chain(&self.table, &lookup_name, 0, self.max_nesting),
+            Scope::Parameter => Self::find_loop_var_type(&self.table, &lookup_name).or_else(|| {
+                self.current_function()
+                    .and_then(|f| f.parameters.as_ref()?.get(*idx))
+                    .and_then(|entry| match entry {
+                        TableTypes::Variable(v) => Some(v.token_type.clone()),
+                        _ => None,
+                    })
+            }),
+            Scope::Imported(_) => {
+                todo!()
+            }
+        }
+    }
+
     pub(super) fn check_redeclared_variable(&self, name: &str, word: &Word) {
         let table = self.active_table_ref();
-        // Check if another Variable with the same name already exists in this scope.
         let already_declared = table.iter().any(|entry| matches!(entry, TableTypes::Variable(v) if v.name.as_deref() == Some(name)));
         if already_declared {
             report!(
@@ -248,7 +291,6 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Check for a duplicate function name at root level.
     pub(super) fn check_duplicate_function(&self, name: &str, word: &Word) {
         let already_declared = self.table.iter().any(|entry| matches!(entry, TableTypes::Function(f) if f.name.as_deref() == Some(name)));
         if already_declared {
@@ -263,7 +305,6 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Post-analysis check: make sure a `main` function was defined.
     pub(super) fn check_main_exists(&self) {
         let has_main = self.table.iter().any(|entry| matches!(entry, TableTypes::Function(f) if f.name.as_deref() == Some("main")));
         if !has_main {
@@ -277,12 +318,8 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Check that a completed function call received at least as many arguments as required.
-    pub(super) fn check_too_few_arguments(&self, fc_name: &str, fc_scope: Scope, fc_target: usize, actual_len: usize, word: &Word) {
-        use crate::enbeded_funcs::FUNCTIONS;
-        let expected = if fc_scope == Scope::EnbedFunc {
-            FUNCTIONS[fc_target].parameters.len()
-        } else if let Some((f, is_method)) = self.lookup_function(fc_name, fc_target) {
+    pub(super) fn check_too_few_arguments(&self, fc_name: &str, fc_target: usize, actual_len: usize, word: &Word) {
+        let expected = if let Some((f, is_method)) = self.lookup_function(fc_name, fc_target) {
             f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize
         } else {
             return;
@@ -341,9 +378,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    /// Check that `var::member` where `var` is not a struct-typed variable emits an error.
     pub(super) fn check_member_on_non_struct(&self, inst_name: &str, word: &Word) {
-        // If inst_name resolves to a Variable whose type is NOT StructDef, it's an error.
         let resolved_type = self
             .table
             .iter()

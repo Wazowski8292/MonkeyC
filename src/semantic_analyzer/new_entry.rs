@@ -153,7 +153,7 @@ impl SemanticAnalyzer {
                 Scope::Function | Scope::Parameter => {
                     self.table.iter().rev().find_map(|t| if let TableTypes::Function(f) = t { f.table.get(idx) } else { None })
                 }
-                Scope::EnbedFunc | Scope::Imported(_) => unreachable!(),
+                Scope::Imported(_) => unreachable!(),
             };
 
             let token_type = match target_type {

@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 fn twice(int n) -> int {
     return n * 2;
 }
@@ -7,16 +9,17 @@ fn add(int a ; int b) -> int {
 }
 
 fn main() {
+    std/Output::Print printer;
     int s = add(3 ; 4);
     int t = twice(s);
-    print_int(t);
+    printer::intiger(t);
 
     int one = 1;
     int two = 2;
     int x = twice(one);
     int y = twice(two);
     int z = add(x ; y);
-    print_int(z);
+    printer::intiger(z);
 }
 # expect: 14
 # expect: 6

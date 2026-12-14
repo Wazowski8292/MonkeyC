@@ -1,7 +1,10 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     for(int x = 5, x < 5, x += 1) {
-        print_int(x);
+        printer::intiger(x);
     }
-    print_int(7);
+    printer::intiger(7);
 }
 # expect: 7

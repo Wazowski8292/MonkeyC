@@ -1,5 +1,8 @@
+include std/Output.MC;
+
 fn hello() {
-    print_int(1);
+    std/Output::Print printer;
+    printer::intiger(1);
 }
 
 fn main() {

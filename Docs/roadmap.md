@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Quick Summary:** Overview of Monkey C's planned language features and development roadmap, dividing upcoming milestones into near-term enhancements (multi-file projects, do-while loops, native Monkey C standard library rewrites, enums) and long-term compiler goals (variable memory sizing, heap allocation, vectors, and multithreading).
+> **Quick Summary:** Overview of Monkey C's planned language features and development roadmap, dividing upcoming milestones into near-term enhancements (do-while loops, enums, smarter parameters) and long-term compiler goals (variable memory sizing, heap allocation, vectors, and multithreading).
 
 This page lists what's planned for Monkey C, split into near-term work and longer-term goals. Nothing here is a promise of a timeline, it's just a record of where the language is headed. For what's already implemented, see the [token reference](./token-types.md) and [language guide](./language-guide.md).
 
@@ -9,7 +9,6 @@ This page lists what's planned for Monkey C, split into near-term work and longe
 These are the next things planned for the language itself.
 
 - **Do while loop** - it is a while loop but the condition check is at the end.
-- **Substitute embeded functions** - Rewrite embeded functions so they are writen in actuall Monkey C.
 - **Enums** — an enum is a type made up of a fixed set of named values, useful for representing something that can only be one of a few known states.
 - **Smarter parameters** - make it so you don't only have to pass the exact value as a parameter.
 

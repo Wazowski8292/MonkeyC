@@ -1,8 +1,12 @@
+include std/Output.MC;
+
 fn one(int a) -> int {
     return a;
 }
 
 fn main() {
-    print_int(one(1 , 2 , 3));
+    std/Output::Print printer;
+    int r = one(1 , 2 , 3);
+    printer::intiger(r);
 }
 # expect-error: Too many arguments for function call

@@ -38,8 +38,6 @@ struct CodeGen {
     slot_map: HashMap<String, (i32, TokenType, bool)>,
     offset: i32,
     current_fn: String,
-    enbeded_funcs: Vec<String>,
-    added_embedded_names: Vec<String>,
     fp_const_count: usize,
     param_int_idx: usize,
     param_fp_idx: usize,
@@ -53,8 +51,6 @@ impl CodeGen {
             slot_map: HashMap::new(),
             offset: 0,
             current_fn: String::new(),
-            enbeded_funcs: vec![],
-            added_embedded_names: vec![],
             fp_const_count: 0,
             param_int_idx: 0,
             param_fp_idx: 0,
@@ -172,7 +168,6 @@ pub fn generate_assembly(tac_table: Vec<Tac>, exports: Vec<String>, imports: Vec
         out.push(format!("    global {}", export));
     }
     out.push(String::new());
-    out.extend(code_gen.enbeded_funcs);
     out.extend(code_gen.file);
     out
 }

@@ -7,13 +7,15 @@ An **inline assembly block** lets you write raw x86-64 assembly directly inside 
 ```text
 fn main() {
     asm -> 16 {
-        mov edi, 42
-        call print_int
+        mov esi, 42
+        lea rdi, [rel fmt_int]
+        xor eax, eax
+        call printf wrt ..plt
     }
 }
 ```
 
-This program reserves 16 bytes, loads `42` into `edi` and calls the standard library's `print_int`, which prints `42`.
+This program reserves 16 bytes, loads `42` into `esi` and calls `printf` with `fmt_int`, which prints `42`.
 
 ## Defining an Inline Assembly Block
 
@@ -41,15 +43,19 @@ Because of the rounding, you can treat the size as a minimum you ask for and pla
 
 ## Writing the Assembly
 
-The body is ordinary assembly, so everything in it follows the same rules as the code in the [standard library](./print.md): the first integer argument goes in `rdi`, the first floating point argument goes in `xmm0`, and a call to a library function is a plain `call`.
+The body is ordinary x86-64 NASM assembly (see [`std/Output.MC`](../std/Output.MC) for examples using `printf` and `fmt_*`).
 
 ```text
 fn main() {
     asm -> 32 {
-        mov edi, 7
-        call print_int
-        mov edi, 8
-        call print_int
+        mov esi, 7
+        lea rdi, [rel fmt_int]
+        xor eax, eax
+        call printf wrt ..plt
+        mov esi, 8
+        lea rdi, [rel fmt_int]
+        xor eax, eax
+        call printf wrt ..plt
     }
 }
 ```
@@ -66,8 +72,10 @@ An inline assembly block can refer to Monkey C local variables directly by name.
 fn main() {
     int a = 7;
     asm -> 32 {
-        mov edi, a
-        call print_int
+        mov esi, a
+        lea rdi, [rel fmt_int]
+        xor eax, eax
+        call printf wrt ..plt
     }
 }
 ```

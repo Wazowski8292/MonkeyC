@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 struct Calc {
     int a = 3;
     int b = 4;
@@ -13,8 +15,9 @@ struct Calc {
 }
 
 fn main() {
+    std/Output::Print printer;
     Calc c;
     int r = c::sum_again();
-    print_int(r);
+    printer::intiger(r);
 }
 # expect: 7

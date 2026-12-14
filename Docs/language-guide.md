@@ -1,6 +1,6 @@
 # Language Guide
 
-> **Quick Summary:** Monkey C programs are organized into functions defined with `fn` (with execution starting at `fn main()`), statically-typed variables (`int`, `float`, `double`, `str`, `bool`, `char`), fixed-size arrays, loop constructs (`while` and comma-delimited `for` loops), structs for custom data structures, and standard output via built-in `print` functions.
+> **Quick Summary:** Monkey C programs are organized into functions defined with `fn` (with execution starting at `fn main()`), statically-typed variables (`int`, `float`, `double`, `str`, `bool`, `char`), fixed-size arrays, loop constructs (`while` and comma-delimited `for` loops), structs for custom data structures, and standard output via `std/Output.MC`.
 
 This page walks through the basic building blocks of Monkey C using a small example, explaining each part as it comes up. If you haven't compiled anything yet, start with [Getting Started](./getting-started.md); for a full list of keywords, operators, and literals, see [Token Types](./token-types.md).
 
@@ -9,12 +9,15 @@ This page walks through the basic building blocks of Monkey C using a small exam
 Every Monkey C program needs a `main` function. A **function** is a named, reusable block of code — [`fn`](./token-types.md#keywords) is the keyword used to declare one, and `main` is the function that runs first when the program starts.
 
 ```c
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     char text[5] = {'h', 'e', 'l', 'l', 'o'};
 
     int count = 0;
     while (count < 5) {
-        print_char(text[count]);
+        printer::character(text[count]);
         count++;
     }
 }
@@ -42,7 +45,7 @@ A **variable** is a named piece of storage that holds a value which can change o
 
 ```c
 while (count < 5) {
-    print_char(text[count]);
+    printer::character(text[count]);
     count++;
 }
 ```
@@ -55,7 +58,7 @@ Monkey C also supports counted `for` loops, separating the initializer, conditio
 
 ```c
 for (int x = 0, x < 5, x += 1) {
-    print_int(x);
+    printer::intiger(x);
 }
 ```
 

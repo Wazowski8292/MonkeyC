@@ -1,5 +1,4 @@
 use super::{ARG_REGS, CodeGen, FP_ARG_REGS, Slot};
-use crate::enbeded_funcs::FUNCTIONS;
 use crate::three_address_code::Tac;
 
 impl CodeGen {
@@ -66,35 +65,5 @@ impl CodeGen {
 
         self.emit(&format!("    call {}", name));
         self.emit("");
-
-        self.add_enbeded_func(name.to_string())
-    }
-
-    fn add_enbeded_func(&mut self, name: String) {
-        if self.added_embedded_names.contains(&name) {
-            return;
-        }
-        for func in FUNCTIONS.iter() {
-            if func.name == name {
-                self.added_embedded_names.push(name.clone());
-                let mut current_line: String = Default::default();
-                let mut counter = 0;
-
-                for line in func.function.chars() {
-                    current_line.push(line.clone());
-
-                    if line == '\n' {
-                        if counter == 0 {
-                            counter = 1;
-                        } else {
-                            self.enbeded_funcs.push(current_line.clone());
-                            current_line.clear();
-                            counter = 0;
-                        }
-                    }
-                }
-                return;
-            }
-        }
     }
 }

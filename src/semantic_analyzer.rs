@@ -15,7 +15,6 @@ pub use table::*;
 pub use tokens::*;
 pub(crate) use resolve_dependencies::asm_module_name;
 
-use crate::enbeded_funcs::FUNCTIONS;
 use crate::parser::{Block, Word};
 use crate::semantic_analyzer::add_arguments::ArgumentVariableInfo;
 use crate::variable_types::{FunctionCall, Include, Modifire, PointerType};
@@ -114,19 +113,19 @@ impl SemanticAnalyzer {
 
                     let fc_info = match self.active_table().last() {
                         Some(TableTypes::FunctionCall(fc)) => {
-                            Some((fc.name.clone(), fc.scope, fc.target, fc.parameters.as_ref().map_or(0, |p| p.len())))
+                            Some((fc.name.clone(), fc.target, fc.parameters.as_ref().map_or(0, |p| p.len())))
                         }
                         Some(entry) => Self::pending_call_in(entry)
-                            .map(|fc| (fc.name.clone(), fc.scope, fc.target, fc.parameters.as_ref().map_or(0, |p| p.len()))),
+                            .map(|fc| (fc.name.clone(), fc.target, fc.parameters.as_ref().map_or(0, |p| p.len()))),
                         None => None,
                     };
-                    if let Some((fc_name, fc_scope, fc_target, actual_len)) = fc_info {
+                    if let Some((fc_name, fc_target, actual_len)) = fc_info {
                         let dummy_word = crate::parser::Word {
                             word: fc_name.clone(),
                             line: None,
                             char_num: None,
                         };
-                        self.check_too_few_arguments(&fc_name, fc_scope, fc_target, actual_len, &dummy_word);
+                        self.check_too_few_arguments(&fc_name, fc_target, actual_len, &dummy_word);
                     }
                 }
             }
@@ -280,7 +279,6 @@ impl SemanticAnalyzer {
         let mut is_fc = false;
         let mut in_nested_call = false;
         let mut fc_target = 0;
-        let mut fc_scope = Scope::Root;
         let mut fc_params_len = 0;
         let mut fc_name = String::new();
 
@@ -290,7 +288,6 @@ impl SemanticAnalyzer {
             Some(TableTypes::FunctionCall(fc)) if defining_parameters => {
                 is_fc = true;
                 fc_target = fc.target;
-                fc_scope = fc.scope;
                 fc_params_len = fc.parameters.as_ref().map_or(0, |p| p.len());
                 fc_name = fc.name.clone();
             }
@@ -298,7 +295,6 @@ impl SemanticAnalyzer {
                 if let Some(pending) = Self::pending_call_in(entry) {
                     in_nested_call = true;
                     fc_target = pending.target;
-                    fc_scope = pending.scope;
                     fc_params_len = pending.parameters.as_ref().map_or(0, |p| p.len());
                     fc_name = pending.name.clone();
                 }
@@ -308,9 +304,7 @@ impl SemanticAnalyzer {
 
         let mut expected_fc_params = 0;
         if is_fc || in_nested_call {
-            if fc_scope == Scope::EnbedFunc {
-                expected_fc_params = FUNCTIONS[fc_target].parameters.len();
-            } else if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_target) {
+            if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_target) {
                 expected_fc_params = f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize;
             }
             println!("asd: {}", expected_fc_params);

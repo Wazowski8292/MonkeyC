@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 struct Math {
     int base = 10;
 
@@ -11,15 +13,16 @@ struct Math {
 }
 
 fn main() {
+    std/Output::Print printer;
     Math m;
     int five = 5;
     int r1 = m::plus(five);
-    print_int(r1);
+    printer::intiger(r1);
 
     int two = 2;
     int three = 3;
     int r2 = m::scaled(two ; three);
-    print_int(r2);
+    printer::intiger(r2);
 }
 # expect: 15
 # expect: 23

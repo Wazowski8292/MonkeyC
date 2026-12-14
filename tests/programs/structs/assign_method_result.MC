@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 struct Test {
     int x = 5;
     int y = 6;
@@ -8,8 +10,9 @@ struct Test {
 }
 
 fn main() {
+    std/Output::Print printer;
     Test a;
     int r = a::add();
-    print_int(r);
+    printer::intiger(r);
 }
 # expect: 11

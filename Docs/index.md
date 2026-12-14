@@ -4,12 +4,11 @@
 
 This page is a flat list of everything in the language and standard library, so a specific function, type, or feature can be found without digging through every doc. Each entry links straight to the page that explains what it is and how it works.
 
-## Built-in Functions
+## Standard Library
 
 | Name | Description |
 |---|---|
-| [`print`](./print.md) | Writes a value to standard output. Covers `print_int`, `print_float`, `print_bool`, `print_char`, and `print_string`. |
-| [Adding Built-in Functions](./adding-builtin-functions.md) | Guide for defining new built-in functions via `PubFuncs` and assembly in the compiler. |
+| [`std/Output`](./print.md) | Writes values to standard output via `std/Output::Print` (`intiger`, `floating`, `boolean`, `character`, and `string`). |
 
 ## Types & Features
 

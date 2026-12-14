@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 fn fib(int n) -> int {
     if (n < 2) {
         return n;
@@ -10,12 +12,13 @@ fn fib(int n) -> int {
 }
 
 fn main() {
+    std/Output::Print printer;
     int r0 = fib(0);
-    print_int(r0);
+    printer::intiger(r0);
     int r1 = fib(1);
-    print_int(r1);
+    printer::intiger(r1);
     int r10 = fib(10);
-    print_int(r10);
+    printer::intiger(r10);
 }
 # expect: 0
 # expect: 1

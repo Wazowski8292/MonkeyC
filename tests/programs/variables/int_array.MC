@@ -1,10 +1,13 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     int nums[3] = {10 , 20 , 30};
-    print_int(nums[0]);
+    printer::intiger(nums[0]);
     int s = nums[1] + nums[2];
-    print_int(s);
+    printer::intiger(s);
     nums[1] = 5;
-    print_int(nums[1]);
+    printer::intiger(nums[1]);
 }
 # expect: 10
 # expect: 50

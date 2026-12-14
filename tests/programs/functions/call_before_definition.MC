@@ -1,6 +1,9 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     int r = later();
-    print_int(r);
+    printer::intiger(r);
 }
 
 fn later() -> int {

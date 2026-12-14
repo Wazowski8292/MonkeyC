@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 fn inner() -> int {
     return 7;
 }
@@ -8,7 +10,8 @@ fn outer() -> int {
 }
 
 fn main() {
+    std/Output::Print printer;
     int r = outer();
-    print_int(r);
+    printer::intiger(r);
 }
 # expect: 8

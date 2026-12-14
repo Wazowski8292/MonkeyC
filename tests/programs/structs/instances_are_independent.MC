@@ -1,3 +1,5 @@
+include std/Output.MC;
+
 struct Counter {
     int n = 0;
 
@@ -11,15 +13,16 @@ struct Counter {
 }
 
 fn main() {
+    std/Output::Print printer;
     Counter a;
     Counter b;
     a::inc();
     a::inc();
     b::inc();
     int ra = a::get();
-    print_int(ra);
+    printer::intiger(ra);
     int rb = b::get();
-    print_int(rb);
+    printer::intiger(rb);
 }
 # expect: 2
 # expect: 1

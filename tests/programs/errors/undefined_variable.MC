@@ -1,4 +1,7 @@
+include std/Output.MC;
+
 fn main() {
-    print_int(x);
+    std/Output::Print printer;
+    printer::intiger(x);
 }
 # expect-error: Undefined symbol: x

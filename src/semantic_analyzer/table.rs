@@ -8,7 +8,6 @@ pub enum Scope {
     Root,
     Function,
     Parameter,
-    EnbedFunc,
     Imported(usize),
 }
 

@@ -1,9 +1,12 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     char text[5] = {'h' , 'e' , 'l' , 'l' , 'o'};
 
     int count = 0;
     while (count < 5) {
-        print_char(text[count]);
+        printer::character(text[count]);
         count++;
     }
 }

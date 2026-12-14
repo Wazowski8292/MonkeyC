@@ -1,7 +1,10 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     int i = 4;
     while (i < 5) {
-        print_int(i);
+        printer::intiger(i);
         i++;
     }
 }

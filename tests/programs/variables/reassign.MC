@@ -1,10 +1,13 @@
+include std/Output.MC;
+
 fn main() {
+    std/Output::Print printer;
     int a = 1;
-    print_int(a);
+    printer::intiger(a);
     a = 99;
-    print_int(a);
+    printer::intiger(a);
     a = a + 1;
-    print_int(a);
+    printer::intiger(a);
 }
 # expect: 1
 # expect: 99

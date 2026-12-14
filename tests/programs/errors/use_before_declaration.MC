@@ -1,5 +1,8 @@
+include std/Output.MC;
+
 fn main() {
-    print_int(y);
+    std/Output::Print printer;
+    printer::intiger(y);
     int y = 5;
 }
 # expect-error: Undefined symbol: y

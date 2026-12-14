@@ -285,12 +285,12 @@ fn run_case(path: &Path, name: &str) -> Result<(), String> {
         if deps_dir.is_dir() {
             copy_dir_contents(&deps_dir, &dir)?;
         }
-        let std_dir = Path::new("std");
-        if std_dir.is_dir() {
-            let target_std = dir.join("std");
-            fs::create_dir_all(&target_std).map_err(|e| format!("cannot create {}: {e}", target_std.display()))?;
-            copy_dir_contents(std_dir, &target_std)?;
-        }
+    }
+    let std_dir = Path::new("std");
+    if std_dir.is_dir() {
+        let target_std = dir.join("std");
+        fs::create_dir_all(&target_std).map_err(|e| format!("cannot create {}: {e}", target_std.display()))?;
+        copy_dir_contents(std_dir, &target_std)?;
     }
     // Copy the program: the compiler writes prog.asm right next to its input.
     fs::write(dir.join("prog.MC"), &src).map_err(|e| format!("cannot copy source: {e}"))?;
