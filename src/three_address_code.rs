@@ -13,10 +13,9 @@ mod variable;
 
 pub use tac::*;
 
-use crate::semantic_analyzer::{Scope, TableTypes, TokenType};
+use crate::semantic_analyzer::{Scope, TableTypes, TokenType, asm_module_name};
 use crate::variable_types::{Conditional, Modifire, PointerType, Value};
 use std::collections::HashMap;
-use std::path::Path;
 use std::vec::Vec;
 
 #[derive(Debug)]
@@ -35,7 +34,7 @@ struct ThreeAddressCodeGenerator {
 impl ThreeAddressCodeGenerator {
     fn new(file_name: String) -> Self {
         Self {
-            file_name: Self::strip_mc(&file_name),
+            file_name: asm_module_name(&file_name),
             tac_table: vec![],
             temp_count: 0,
             label_count: 0,
@@ -45,10 +44,6 @@ impl ThreeAddressCodeGenerator {
             exports: vec![],
             imports: vec![],
         }
-    }
-
-    fn strip_mc(file_name: &str) -> String {
-        Path::new(file_name).file_stem().and_then(|s| s.to_str()).unwrap_or(file_name).to_string()
     }
 
     fn export_if_public(&mut self, modifire: &[Modifire], name: &str) {

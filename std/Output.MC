@@ -1,7 +1,7 @@
 pub struct Print {
     pub fn intiger(int a) {
         asm {
-            mov rsi, rdi
+            mov esi, esi
             lea rdi, [rel fmt_int]
             xor eax, eax
             call printf wrt ..plt
@@ -19,9 +19,9 @@ pub struct Print {
 
     pub fn boolean(bool a) {
         asm {
+            test sil, sil
             lea rsi, [rel str_true]
             lea rax, [rel str_false]
-            test dil, dil
             cmovz rsi, rax
             lea rdi, [rel fmt_bool]
             xor eax, eax
@@ -31,7 +31,6 @@ pub struct Print {
 
     pub fn string(str a) {
         asm {
-            mov rsi, rdi
             lea rdi, [rel fmt_string]
             xor eax, eax
             call printf wrt ..plt
@@ -40,7 +39,7 @@ pub struct Print {
 
     pub fn character(char a) {
         asm {
-            movzx esi, dil
+            movzx esi, sil
             lea rdi, [rel fmt_char]
             xor eax, eax
             call printf wrt ..plt

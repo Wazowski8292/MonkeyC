@@ -4,6 +4,13 @@ use crate::parser::Word;
 use crate::report;
 use crate::variable_types::Function;
 
+pub(crate) fn asm_module_name(file_name: &str) -> String {
+    let stem = SemanticAnalyzer::module_stem(file_name);
+    stem.trim_start_matches("./")
+        .trim_start_matches(".\\")
+        .replace(['/', '\\'], "_")
+}
+
 impl SemanticAnalyzer {
     pub(super) fn module_stem(file_name: &str) -> &str {
         match file_name.rfind('.') {
@@ -143,7 +150,11 @@ impl SemanticAnalyzer {
         let find_imported = || {
             self.dependencies.iter().find_map(|dep| {
                 let stem = Self::module_stem(&dep.file);
-                let prefixed_match = name.strip_prefix(stem).and_then(|rest| rest.strip_prefix('_'));
+                let asm_stem = asm_module_name(&dep.file);
+                let prefixed_match = name
+                    .strip_prefix(stem)
+                    .or_else(|| name.strip_prefix(&asm_stem))
+                    .and_then(|rest| rest.strip_prefix('_'));
 
                 dep.imported
                     .iter()

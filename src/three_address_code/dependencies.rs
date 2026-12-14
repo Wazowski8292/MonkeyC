@@ -5,7 +5,7 @@ use super::ThreeAddressCodeGenerator;
 
 impl ThreeAddressCodeGenerator {
     pub fn add_dependency(&mut self, inc: Include) {
-        let dep_file = Self::strip_mc(&inc.file);
+        let dep_file = super::asm_module_name(&inc.file);
         for module in &inc.modules {
             let import_name = format!("{}_{}", dep_file, module);
             if !self.imports.contains(&import_name) {

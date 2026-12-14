@@ -13,6 +13,7 @@ pub mod tokens;
 
 pub use table::*;
 pub use tokens::*;
+pub(crate) use resolve_dependencies::asm_module_name;
 
 use crate::enbeded_funcs::FUNCTIONS;
 use crate::parser::{Block, Word};

@@ -242,7 +242,7 @@ impl SemanticAnalyzer {
     pub(super) fn add_method_member(&mut self, struct_def_name: String, word: Word, struct_file: String, target: usize, scope: Scope, inst_name: String, pos: usize) {
         let mut name: String = format!("{}.{}", struct_def_name, &word.word.clone());
         if Self::module_stem(&struct_file) != Self::module_stem(&self.file_name) {
-            name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
+            name = format!("{}_{}.{}", super::asm_module_name(&struct_file), struct_def_name, &word.word.clone());
         }
 
         let reasingment = Reasingment {
