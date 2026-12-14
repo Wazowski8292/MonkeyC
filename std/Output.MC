@@ -19,7 +19,7 @@ pub struct Print {
 
     pub fn boolean(bool a) {
         asm {
-            test sil, sil
+            test esi, esi
             lea rsi, [rel str_true]
             lea rax, [rel str_false]
             cmovz rsi, rax
@@ -31,6 +31,7 @@ pub struct Print {
 
     pub fn string(str a) {
         asm {
+            mov rsi, rsi
             lea rdi, [rel fmt_string]
             xor eax, eax
             call printf wrt ..plt
@@ -39,7 +40,7 @@ pub struct Print {
 
     pub fn character(char a) {
         asm {
-            movzx esi, sil
+            mov esi, esi
             lea rdi, [rel fmt_char]
             xor eax, eax
             call printf wrt ..plt
