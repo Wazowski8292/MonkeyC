@@ -103,6 +103,27 @@ impl CodeGen {
                 Type::Import | Type::Export => {
                     todo!();
                 }
+                Type::Allias => {
+                    if !self.current_fn.is_empty() {
+                        if self.current_fn == "main" {
+                            self.add_exit_syscall();
+                        } else {
+                            self.add_epilogue();
+                        }
+                    }
+                    self.slot_map.clear();
+                    self.offset = 0;
+                    self.param_int_idx = 0;
+                    self.param_fp_idx = 0;
+
+
+                    let file_name = tac.arguments.get(0).map(String::as_str).unwrap_or("?");
+                    let function_name = tac.arguments.get(1).map(String::as_str).unwrap_or("?");
+
+                    self.emit(&format!("{}_{}:", file_name, function_name));
+                    self.emit(&format!("    jmp {}", function_name));
+                    self.emit("");
+                }
             }
         }
         if !self.current_fn.is_empty() {

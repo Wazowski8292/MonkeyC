@@ -1,5 +1,6 @@
-use super::{Modifiers, SemanticAnalyzer, TableTypes, TokenType};
-use crate::variable_types::{PointerType, Value};
+use super::{Modifiers, SemanticAnalyzer, TableTypes, TokenType, Scope};
+use crate::{parser::Word, variable_types::{PointerType, Reasingment, FunctionCall, Value}};
+use crate::report;
 
 impl SemanticAnalyzer {
     pub(super) fn eliminate_instance_placeholder(&mut self, name: &str) {
@@ -219,5 +220,83 @@ impl SemanticAnalyzer {
             },
             other => Err(other),
         }
+    }
+
+    pub(super) fn add_field_member(&mut self, target: usize, scope: Scope, inst_name: String, pos: usize) {
+        let reasign = Reasingment {
+            target,
+            target_scope: scope,
+            parameters: None,
+            name: inst_name,
+            token_type: TokenType::Unknow,
+            ptr: self.ptr_type.clone(),
+            array_index: Some(pos.to_string()),
+            modifire: self.modifires.clone(),
+        };
+
+        self.modifires.clear();
+
+        self.push_member_entry(TableTypes::Reasingment(reasign));
+    }
+
+    pub(super) fn add_method_member(&mut self, struct_def_name: String, word: Word, struct_file: String, target: usize, scope: Scope, inst_name: String, pos: usize) {
+        let mut name: String = format!("{}.{}", struct_def_name, &word.word.clone());
+        if Self::module_stem(&struct_file) != Self::module_stem(&self.file_name) {
+            name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
+        }
+
+        let reasingment = Reasingment {
+            target: target,
+            target_scope: scope,
+            parameters: None,
+            name: inst_name,
+            token_type: TokenType::StructDef(struct_def_name.clone()),
+            ptr: Some(PointerType::Reference),
+            array_index: None,
+            modifire: self.modifires.clone(),
+        };
+
+        self.modifires.clear();
+
+        let call = FunctionCall {
+            target: pos,
+            parameters: Some(vec![TableTypes::Reasingment(reasingment)]),
+            name: name,
+            scope: Scope::Function,
+        };
+        self.push_member_entry(TableTypes::FunctionCall(call));
+        println!("Method added");
+
+    }
+
+    pub(super) fn add_missing_member_component(&mut self, word: Word, struct_name: String) {
+        report!(
+            self.file_name.clone(),
+            crate::error_handler::error_codes::ErrorCodes::InvalidMemberAccess,
+            word.line.unwrap_or(0),
+            word.char_num.unwrap_or(0),
+            "'{}' is neither a field nor a method of struct '{}'",
+            word.word,
+            struct_name,
+        );
+    }
+
+    pub(super) fn add_unresolved_member_component(&mut self, inst_name: String, word: Word, target: usize, scope: Scope) {
+        self.check_member_on_non_struct(&inst_name, &word);
+
+        let reasign = Reasingment {
+            target,
+            target_scope: scope,
+            parameters: None,
+            name: inst_name,
+            token_type: TokenType::Unknow,
+            ptr: self.ptr_type.clone(),
+            array_index: None,
+            modifire: self.modifires.clone(),
+        };
+        self.modifires.clear();
+
+        self.push_member_entry(TableTypes::Reasingment(reasign));
+        self.set_value = true;
     }
 }

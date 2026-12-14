@@ -192,7 +192,7 @@ impl SemanticAnalyzer {
 
         let index = self.resolve(word.word.clone());
 
-        let (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call) = self.get_parameter_info();
+        let (expected_fc_params, fc_params_len, fc_target, fc_name, in_nested_call) = self.get_parameter_info();
 
         let entry = Entry {
             word: word.clone(),
@@ -210,7 +210,6 @@ impl SemanticAnalyzer {
                 expected_fc_params,
                 fc_params_len,
                 fc_target,
-                fc_scope,
                 fc_name,
             };
 
@@ -276,7 +275,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn get_parameter_info(&mut self) -> (usize, usize, usize, Scope, String, bool) {
+    fn get_parameter_info(&mut self) -> (usize, usize, usize, String, bool) {
         let mut is_fc = false;
         let mut in_nested_call = false;
         let mut fc_target = 0;
@@ -310,12 +309,13 @@ impl SemanticAnalyzer {
         if is_fc || in_nested_call {
             if fc_scope == Scope::EnbedFunc {
                 expected_fc_params = FUNCTIONS[fc_target].parameters.len();
-            } else if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_scope, fc_target) {
+            } else if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_target) {
                 expected_fc_params = f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize;
             }
+            println!("asd: {}", expected_fc_params);
         }
 
-        (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call)
+        (expected_fc_params, fc_params_len, fc_target, fc_name, in_nested_call)
     }
 
     fn get_if_in_argument(&mut self, in_nested_call: bool) -> (bool, bool, bool) {

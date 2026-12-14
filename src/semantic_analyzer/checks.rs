@@ -11,7 +11,7 @@ impl SemanticAnalyzer {
         let fc_params_len = argument_variable_info.fc_params_len;
 
         let (expected_type, expected_ptr) = if let Some((f, is_method)) =
-            self.lookup_function(&argument_variable_info.fc_name, argument_variable_info.fc_scope, argument_variable_info.fc_target)
+            self.lookup_function(&argument_variable_info.fc_name, argument_variable_info.fc_target)
         {
             let param_idx = if is_method { fc_params_len.saturating_sub(1) } else { fc_params_len };
             f.parameters
@@ -78,8 +78,8 @@ impl SemanticAnalyzer {
         }
     }
 
-    pub(super) fn check_func_return_type(&mut self, func_idx: usize, func_scope: Scope, expected_type: TokenType, word: &Word) {
-        let return_type = self.lookup_function(&word.word, func_scope, func_idx).and_then(|(f, _)| f.return_type.clone());
+    pub(super) fn check_func_return_type(&mut self, func_idx: usize, expected_type: TokenType, word: &Word) {
+        let return_type = self.lookup_function(&word.word, func_idx).and_then(|(f, _)| f.return_type.clone());
 
         if let Some(ret_type) = return_type {
             if ret_type != expected_type {
@@ -282,7 +282,7 @@ impl SemanticAnalyzer {
         use crate::enbeded_funcs::FUNCTIONS;
         let expected = if fc_scope == Scope::EnbedFunc {
             FUNCTIONS[fc_target].parameters.len()
-        } else if let Some((f, is_method)) = self.lookup_function(fc_name, fc_scope, fc_target) {
+        } else if let Some((f, is_method)) = self.lookup_function(fc_name, fc_target) {
             f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize
         } else {
             return;

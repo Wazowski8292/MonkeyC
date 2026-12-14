@@ -130,6 +130,7 @@ pub enum Type {
     Jump,
     Import,
     Export,
+    Allias,
 }
 
 #[derive(Debug, Clone)]

@@ -1,9 +1,10 @@
 pub struct Print {
     pub fn intiger(int a) {
         asm {
+            mov rsi, rdi
             lea rdi, [rel fmt_int]
             xor eax, eax
-            call printf
+            call printf wrt ..plt
         }
     }
 
@@ -12,7 +13,7 @@ pub struct Print {
             cvtss2sd xmm0, xmm0
             lea rdi, [rel fmt_float]
             mov eax, 1
-            call printf
+            call printf wrt ..plt
         }
     }
 
@@ -24,7 +25,7 @@ pub struct Print {
             cmovz rsi, rax
             lea rdi, [rel fmt_bool]
             xor eax, eax
-            call printf
+            call printf wrt ..plt
         }
     }
 
@@ -33,20 +34,20 @@ pub struct Print {
             mov rsi, rdi
             lea rdi, [rel fmt_string]
             xor eax, eax
-            call printf
+            call printf wrt ..plt
         }
     }
 
     pub fn character(char a) {
         asm {
-            mov esi, edi
+            movzx esi, dil
             lea rdi, [rel fmt_char]
             xor eax, eax
-            call printf
+            call printf wrt ..plt
         }
     }
 }
 
 fn main() {
 
-    }
+}

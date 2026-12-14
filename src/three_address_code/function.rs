@@ -1,6 +1,6 @@
 use super::{Tac, ThreeAddressCodeGenerator, Type};
-use crate::semantic_analyzer::{TableTypes, Scope};
-use crate::variable_types::{Function, FunctionCall, Modifire};
+use crate::semantic_analyzer::{TableTypes};
+use crate::variable_types::{Function, Modifire};
 
 impl ThreeAddressCodeGenerator {
     pub fn add_function(&mut self, function: Function) {
@@ -46,31 +46,22 @@ impl ThreeAddressCodeGenerator {
         self.tac_table[function_def_index].arguments.push(self.memory_alloc.to_string());
 
         if function.modifire.contains(&Modifire::Public) {
-            self.add_public_allias(function.clone(), parameter_length);
+            self.add_public_allias(function.clone());
         } 
     }
 
-    fn add_public_allias(&mut self, function: Function, parameter_length: usize) {
+    fn add_public_allias(&mut self, function: Function) {
         let name = function.name.clone().unwrap_or_default();
-        let function_name = format!("{}_{}", self.file_name.clone() , name);
-        let tac = Tac {
-            tac_type: Type::Function,
+        let allias_tac = Tac {
+            tac_type: Type::Allias,
             result: None,
-            arguments: vec![function_name.clone(), (parameter_length * 16).to_string()],
+            arguments: vec![self.file_name.clone(), name],
             operator: None,
             value_type: None,
             is_ptr: false,
         };
 
-        self.tac_table.push(tac);
-        let function_call = FunctionCall {
-            name: name,
-            parameters: function.parameters,
-            target: 0,
-            scope: Scope::Function
-        };
-
-        self.add_function_call(function_call);
+        self.tac_table.push(allias_tac)
     }
 }
 

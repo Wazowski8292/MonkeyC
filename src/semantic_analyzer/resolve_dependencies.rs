@@ -139,27 +139,33 @@ impl SemanticAnalyzer {
                 .find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name))
                 .map(|t| (t, Self::module_stem(&self.file_name)))
         };
+
         let find_imported = || {
             self.dependencies.iter().find_map(|dep| {
+                let stem = Self::module_stem(&dep.file);
+                let prefixed_match = name.strip_prefix(stem).and_then(|rest| rest.strip_prefix('_'));
+
                 dep.imported
                     .iter()
-                    .find(|t| matches!(t, TableTypes::StructLiteral(s) if s.name == name))
-                    .map(|t| (t, Self::module_stem(&dep.file)))
+                    .find(|t| {
+                        matches!(
+                            t,
+                            TableTypes::StructLiteral(s)
+                                if s.name == name || prefixed_match.is_some_and(|struct_name| s.name == struct_name)
+                        )
+                    })
+                    .map(|t| (t, stem))
             })
         };
 
-        if prefer_imported { find_imported().or_else(find_local) } else { find_local().or_else(find_imported) }
+        if prefer_imported {
+            find_imported().or_else(find_local)
+        } else {
+            find_local().or_else(find_imported)
+        }
     }
 
-    pub(super) fn lookup_function(&self, fc_name: &str, fc_scope: Scope, fc_target: usize) -> Option<(&Function, bool)> {
-        if let Scope::Imported(dep_idx) = fc_scope {
-            return self
-                .dependencies
-                .get(dep_idx)
-                .and_then(|dep| dep.imported.get(fc_target))
-                .and_then(|t| if let TableTypes::Function(f) = t { Some((f, false)) } else { None });
-        }
-
+    pub(super) fn lookup_function(&self, fc_name: &str, fc_target: usize) -> Option<(&Function, bool)> {
         let (table, is_method) = self.callee_table(fc_name);
         match table.get(fc_target) {
             Some(TableTypes::Function(f)) => Some((f, is_method)),

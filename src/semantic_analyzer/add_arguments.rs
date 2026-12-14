@@ -10,7 +10,6 @@ pub struct ArgumentVariableInfo {
     pub expected_fc_params: usize,
     pub fc_params_len: usize,
     pub fc_target: usize,
-    pub fc_scope: Scope,
     pub fc_name: String,
 }
 
@@ -75,8 +74,8 @@ impl SemanticAnalyzer {
         let is_dependency = matches!(new_entry, TableTypes::Dependencies(_));
         new_entry.add_arguments(word.word.clone(), &file_name, line, char_num);
 
-        if let Some((idx, scope, expected_type)) = Self::add_caller_info(new_entry, index, &word) {
-            self.check_func_return_type(idx, scope, expected_type, &word);
+        if let Some((idx, _, expected_type)) = Self::add_caller_info(new_entry, index, &word) {
+            self.check_func_return_type(idx, expected_type, &word);
         }
 
         if is_dependency {

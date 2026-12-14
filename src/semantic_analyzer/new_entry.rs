@@ -1,6 +1,6 @@
 use super::{Entry, ResolveType, Scope, SemanticAnalyzer, TableTypes, TokenType};
 use crate::report;
-use crate::variable_types::{FunctionCall, Modifire, PointerType, Reasingment};
+use crate::variable_types::{FunctionCall, Modifire, Reasingment};
 
 enum Member {
     Field(usize),
@@ -103,81 +103,10 @@ impl SemanticAnalyzer {
         };
 
         match member {
-            Member::Field(pos) => {
-                let reasign = Reasingment {
-                    target,
-                    target_scope: scope,
-                    parameters: None,
-                    name: inst_name,
-                    token_type: TokenType::Unknow,
-                    ptr: self.ptr_type.clone(),
-                    array_index: Some(pos.to_string()),
-                    modifire: self.modifires.clone(),
-                };
-
-                self.modifires.clear();
-
-                self.push_member_entry(TableTypes::Reasingment(reasign));
-            }
-            Member::Method(pos) => {
-                let mut name: String = "".to_string();
-
-                if Self::module_stem(&struct_file) == Self::module_stem(&self.file_name) {
-                    name = format!("{}.{}", struct_def_name, &word.word.clone());
-                } else {
-                    name = format!("{}_{}.{}", struct_file, struct_def_name, &word.word.clone());
-                }
-
-                let reasingment = Reasingment {
-                    target: target,
-                    target_scope: scope,
-                    parameters: None,
-                    name: inst_name,
-                    token_type: TokenType::StructDef(struct_def_name.clone()),
-                    ptr: Some(PointerType::Reference),
-                    array_index: None,
-                    modifire: self.modifires.clone(),
-                };
-
-                self.modifires.clear();
-
-                let call = FunctionCall {
-                    target: pos,
-                    parameters: Some(vec![TableTypes::Reasingment(reasingment)]),
-                    name: name,
-                    scope: Scope::Function,
-                };
-                self.push_member_entry(TableTypes::FunctionCall(call));
-            }
-            Member::Missing(struct_name) => {
-                report!(
-                    self.file_name.clone(),
-                    crate::error_handler::error_codes::ErrorCodes::InvalidMemberAccess,
-                    word.line.unwrap_or(0),
-                    word.char_num.unwrap_or(0),
-                    "'{}' is neither a field nor a method of struct '{}'",
-                    word.word,
-                    struct_name,
-                );
-            }
-            Member::Unresolved => {
-                self.check_member_on_non_struct(&inst_name, &word);
-
-                let reasign = Reasingment {
-                    target,
-                    target_scope: scope,
-                    parameters: None,
-                    name: inst_name,
-                    token_type: TokenType::Unknow,
-                    ptr: self.ptr_type.clone(),
-                    array_index: None,
-                    modifire: self.modifires.clone(),
-                };
-                self.modifires.clear();
-
-                self.push_member_entry(TableTypes::Reasingment(reasign));
-                self.set_value = true;
-            }
+            Member::Field(pos) => self.add_field_member(target, scope, inst_name, pos),
+            Member::Method(pos) => self.add_method_member(struct_def_name, word, struct_file, target, scope, inst_name, pos),
+            Member::Missing(struct_name) => self.add_missing_member_component(word, struct_name),
+            Member::Unresolved => self.add_unresolved_member_component(inst_name, word, target, scope), 
         }
     }
 
@@ -193,7 +122,7 @@ impl SemanticAnalyzer {
             TableTypes::Conditional(c) => Self::struct_info_of(&c.table, name),
             TableTypes::Loop(l) => Self::struct_info_of(&l.table, name),
             TableTypes::StructLiteral(s) => Self::struct_info_of(&s.functions, name),
-            _ => None,
+            _ => {println!("VCXSD"); None},
         })
     }
 
@@ -252,4 +181,4 @@ impl SemanticAnalyzer {
             self.active_table().push(TableTypes::Reasingment(reasign));
         }
     }
-}
+} 

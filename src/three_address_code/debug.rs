@@ -122,6 +122,11 @@ impl ThreeAddressCodeGenerator {
                 let name = tac.result.as_deref().unwrap_or("?");
                 format!("{pad}export {name}")
             }
+            Type::Allias => {
+                let file_name = tac.arguments.get(0).map(String::as_str).unwrap_or("?");
+                let function_name = tac.arguments.get(1).map(String::as_str).unwrap_or("?");
+                format!("function {file_name}_{function_name} \n{pad}jump {function_name}")
+            }
         }
     }
 }
