@@ -258,6 +258,23 @@ fn work_dir(test_name: &str) -> PathBuf {
 
 // -------------------------------------------------------------- one test --
 
+fn copy_dir_contents(src: &Path, dst: &Path) -> Result<(), String> {
+    for entry in fs::read_dir(src).map_err(|e| format!("cannot read {}: {e}", src.display()))? {
+        let entry_path = entry.map_err(|e| format!("cannot read dep entry: {e}"))?.path();
+        let Some(file_name) = entry_path.file_name() else {
+            continue;
+        };
+        let target = dst.join(file_name);
+        if entry_path.is_dir() {
+            fs::create_dir_all(&target).map_err(|e| format!("cannot create {}: {e}", target.display()))?;
+            copy_dir_contents(&entry_path, &target)?;
+        } else if entry_path.is_file() {
+            fs::copy(&entry_path, &target).map_err(|e| format!("cannot copy dep {}: {e}", entry_path.display()))?;
+        }
+    }
+    Ok(())
+}
+
 fn run_case(path: &Path, name: &str) -> Result<(), String> {
     let src = fs::read_to_string(path).map_err(|e| format!("cannot read file: {e}"))?;
     let expect = parse_expectations(&src)?;
@@ -266,14 +283,13 @@ fn run_case(path: &Path, name: &str) -> Result<(), String> {
     if path.starts_with(INCLUDES_DIR) {
         let deps_dir = Path::new(INCLUDES_DIR).join("deps");
         if deps_dir.is_dir() {
-            for entry in fs::read_dir(&deps_dir).map_err(|e| format!("cannot read {}: {e}", deps_dir.display()))? {
-                let entry_path = entry.map_err(|e| format!("cannot read dep entry: {e}"))?.path();
-                if entry_path.is_file()
-                    && let Some(file_name) = entry_path.file_name()
-                {
-                    fs::copy(&entry_path, dir.join(file_name)).map_err(|e| format!("cannot copy dep {}: {e}", entry_path.display()))?;
-                }
-            }
+            copy_dir_contents(&deps_dir, &dir)?;
+        }
+        let std_dir = Path::new("std");
+        if std_dir.is_dir() {
+            let target_std = dir.join("std");
+            fs::create_dir_all(&target_std).map_err(|e| format!("cannot create {}: {e}", target_std.display()))?;
+            copy_dir_contents(std_dir, &target_std)?;
         }
     }
     // Copy the program: the compiler writes prog.asm right next to its input.
