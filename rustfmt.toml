@@ -1,0 +1,9 @@
+max_width = 140
+tab_spaces = 4
+newline_style = "Unix"
+
+use_small_heuristics = "Max"
+fn_params_layout = "Compressed"
+
+struct_lit_width = 0       # struct literals: always one field per line
+struct_variant_width = 0   # enum struct variants: same
