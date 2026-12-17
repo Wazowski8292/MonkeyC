@@ -1,5 +1,5 @@
 use super::{Modifiers, SemanticAnalyzer, TableTypes, TokenType, Scope};
-use crate::{parser::Word, variable_types::{PointerType, Reasingment, FunctionCall, Value}};
+use crate::{parse::parser::Word, variable_types::{PointerType, Reasingment, FunctionCall, Value}};
 use crate::report;
 
 impl SemanticAnalyzer {

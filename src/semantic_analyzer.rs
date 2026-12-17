@@ -15,7 +15,7 @@ pub use table::*;
 pub use tokens::*;
 pub(crate) use resolve_dependencies::asm_module_name;
 
-use crate::parser::{Block, Word};
+use crate::parse::parser::{Block, Word};
 use crate::semantic_analyzer::add_arguments::ArgumentVariableInfo;
 use crate::variable_types::{FunctionCall, Include, Modifire, PointerType};
 use crate::warn;
@@ -120,7 +120,7 @@ impl SemanticAnalyzer {
                         None => None,
                     };
                     if let Some((fc_name, fc_target, actual_len)) = fc_info {
-                        let dummy_word = crate::parser::Word {
+                        let dummy_word = crate::parse::parser::Word {
                             word: fc_name.clone(),
                             line: None,
                             char_num: None,

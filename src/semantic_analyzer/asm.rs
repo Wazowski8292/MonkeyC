@@ -1,4 +1,4 @@
-use crate::parser::Block;
+use crate::parse::parser::Block;
 use crate::variable_types::InlineAssembly;
 
 fn push_word(asm: &mut InlineAssembly, word: &str) {

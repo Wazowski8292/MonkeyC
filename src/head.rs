@@ -4,41 +4,17 @@ pub use import::{FileHeader, FileLoader};
 
 use crate::code_generator::generate_assembly;
 use crate::error_handler;
-use crate::parser::parse_text;
+use crate::parse::flags::Flags;
+use crate::parse::parser::parse_text;
 use crate::semantic_analyzer::analyze_semantically;
 use crate::three_address_code::generate_three_address_code;
 use crate::write_asm::{assemble_and_link, delete_asm_files, write_asm};
 use std::cell::RefCell;
 use std::path::Path;
 
-#[derive(Clone)]
-pub struct Flags {
-    pub parser_debug: bool,
-    pub semantic_analyzer_debug: bool,
-    pub tac_debug: bool,
-    pub full_debug: bool,
-    pub keep_asm: bool,
-    pub no_warnings: bool,
-    pub strict_warnings: bool,
-}
-
-impl Default for Flags {
-    fn default() -> Self {
-        Self {
-            parser_debug: false,
-            semantic_analyzer_debug: false,
-            tac_debug: false,
-            full_debug: false,
-            keep_asm: false,
-            no_warnings: false,
-            strict_warnings: false,
-        }
-    }
-}
-
 pub struct HeadState {
     pub loader: FileLoader,
-    pub flags: Flags,
+    pub flags: Vec<Flags>,
     pub compiling: Vec<String>,
     pub asm_files: Vec<String>,
     pub has_error: bool,
@@ -48,7 +24,7 @@ impl HeadState {
     pub fn new() -> Self {
         Self {
             loader: FileLoader::new(),
-            flags: Flags::default(),
+            flags: vec![],
             compiling: vec![],
             asm_files: vec![],
             has_error: false,
@@ -92,11 +68,11 @@ macro_rules! compile_include {
 }
 
 pub struct Head {
-    flags: Flags,
+    flags: Vec<Flags>,
 }
 
 impl Head {
-    pub fn new(flags: Flags) -> Self {
+    pub fn new(flags: Vec<Flags>) -> Self {
         with_head(|h| {
             h.loader = FileLoader::new();
             h.flags = flags.clone();
@@ -125,7 +101,7 @@ impl Head {
                 with_head(|h| h.has_error = true);
             }
         }
-        if !self.flags.keep_asm && !asm_files.is_empty() {
+        if !self.flags.contains(&Flags::KeepAsm) && !asm_files.is_empty() {
             delete_asm_files(&asm_files);
         }
     }
@@ -155,7 +131,7 @@ impl Head {
             h.flags.clone()
         });
 
-        let parsed_text = parse_text(&file_name, flags.parser_debug);
+        let parsed_text = parse_text(&file_name, flags.contains(&Flags::DebugParser));
         let (parsed_text, file_str) = match parsed_text {
             Ok(res) => res,
             Err(msg) => {
@@ -169,7 +145,7 @@ impl Head {
         };
 
         error_handler::with_handler(|h| h.set_source(file_name.clone(), file_str));
-        analyze_semantically(parsed_text, file_name.clone(), flags.semantic_analyzer_debug);
+        analyze_semantically(parsed_text, file_name.clone(), flags.contains(&Flags::DebugSemanticAnalyzer));
 
         let (type_table, dep_error) = with_head(|h| {
             h.compiling.retain(|f| f != &file_name);
@@ -177,12 +153,12 @@ impl Head {
             (table, h.has_error)
         });
 
-        if Self::print_errors_and_warnings(flags.no_warnings, flags.strict_warnings) || dep_error {
+        if Self::print_errors_and_warnings(flags.contains(&Flags::NoWarnings), flags.contains(&Flags::StrictWarnings)) || dep_error {
             with_head(|h| h.has_error = true);
             return false;
         }
 
-        let (tac, exports, imports) = generate_three_address_code(type_table, file_name.clone(), flags.tac_debug);
+        let (tac, exports, imports) = generate_three_address_code(type_table, file_name.clone(), flags.contains(&Flags::DebugTac));
         let asm = generate_assembly(tac, exports, imports, is_entry);
         let asm_path = Path::new(&file_name).with_extension("asm").to_string_lossy().into_owned();
         write_asm(&asm_path, &asm);

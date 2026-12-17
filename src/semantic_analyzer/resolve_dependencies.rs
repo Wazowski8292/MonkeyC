@@ -1,6 +1,6 @@
 use super::{ResolveType, Scope, SemanticAnalyzer, TableTypes};
 use crate::error_handler::error_codes::ErrorCodes;
-use crate::parser::Word;
+use crate::parse::parser::Word;
 use crate::report;
 use crate::variable_types::Function;
 

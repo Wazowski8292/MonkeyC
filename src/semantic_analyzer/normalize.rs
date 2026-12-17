@@ -1,4 +1,4 @@
-use crate::parser::Word;
+use crate::parse::parser::Word;
 
 const INCREMENT_OPERATORS: [&str; 2] = ["++", "--"];
 const PATH_SEPARATOR: &str = "::";
