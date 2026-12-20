@@ -27,7 +27,8 @@ impl ThreeAddressCodeGenerator {
                 }
                 TableTypes::StructLiteral(struct_literal) => {
                     for method in struct_literal.functions.iter() {
-                        let import_name = format!("{}_{}.{}", dep_file, &struct_literal.name.clone(), method.get_name().unwrap_or_default());
+                        let import_name =
+                            format!("{}_{}.{}", dep_file, &struct_literal.name.clone(), method.get_name().unwrap_or_default());
                         if !self.imports.contains(&import_name) {
                             self.imports.push(import_name);
                         }

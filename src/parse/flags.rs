@@ -8,11 +8,12 @@ pub enum Flags {
     NoWarnings,
     StrictWarnings,
     Help,
+    IncludeObj(Vec<String>),
     FileName(String),
 }
 
 impl Flags {
-    pub const DEBUG: [Flags;  7] = [
+    pub const DEBUG: [Flags; 7] = [
         Flags::DebugParser,
         Flags::DebugSemanticAnalyzer,
         Flags::DebugTac,
@@ -33,9 +34,10 @@ impl Flags {
             "-swar" | "--strict-warnings" => Some(Flags::StrictWarnings),
             "-h" | "--help" => Some(Flags::Help),
 
-            _ if name.trim_matches('"').ends_with(".MC") => {
-                Some(Flags::FileName(name.trim_matches('"').to_string()))
+            _ if name.trim_matches('"').ends_with(".o") => {
+                Some(Flags::IncludeObj(name.trim_matches('"').split_whitespace().map(String::from).collect()))
             }
+            _ if name.trim_matches('"').ends_with(".MC") => Some(Flags::FileName(name.trim_matches('"').to_string())),
             _ => None,
         }
     }

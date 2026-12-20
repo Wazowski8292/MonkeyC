@@ -112,7 +112,6 @@ impl CodeGen {
                     self.param_int_idx = 0;
                     self.param_fp_idx = 0;
 
-
                     let file_name = tac.arguments.get(0).map(String::as_str).unwrap_or("?");
                     let function_name = tac.arguments.get(1).map(String::as_str).unwrap_or("?");
 

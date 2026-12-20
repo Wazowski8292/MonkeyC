@@ -1,6 +1,9 @@
-use super::{Modifiers, SemanticAnalyzer, TableTypes, TokenType, Scope};
-use crate::{parse::parser::Word, variable_types::{PointerType, Reasingment, FunctionCall, Value}};
+use super::{Modifiers, Scope, SemanticAnalyzer, TableTypes, TokenType};
 use crate::report;
+use crate::{
+    parse::parser::Word,
+    variable_types::{FunctionCall, PointerType, Reasingment, Value},
+};
 
 impl SemanticAnalyzer {
     pub(super) fn eliminate_instance_placeholder(&mut self, name: &str) {
@@ -239,7 +242,9 @@ impl SemanticAnalyzer {
         self.push_member_entry(TableTypes::Reasingment(reasign));
     }
 
-    pub(super) fn add_method_member(&mut self, struct_def_name: String, word: Word, struct_file: String, target: usize, scope: Scope, inst_name: String, pos: usize) {
+    pub(super) fn add_method_member(
+        &mut self, struct_def_name: String, word: Word, struct_file: String, target: usize, scope: Scope, inst_name: String, pos: usize,
+    ) {
         let mut name: String = format!("{}.{}", struct_def_name, &word.word.clone());
         if Self::module_stem(&struct_file) != Self::module_stem(&self.file_name) {
             name = format!("{}_{}.{}", super::asm_module_name(&struct_file), struct_def_name, &word.word.clone());
@@ -265,7 +270,6 @@ impl SemanticAnalyzer {
             scope: Scope::Function,
         };
         self.push_member_entry(TableTypes::FunctionCall(call));
-
     }
 
     pub(super) fn add_missing_member_component(&mut self, word: Word, struct_name: String) {

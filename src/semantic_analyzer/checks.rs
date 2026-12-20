@@ -252,9 +252,7 @@ impl SemanticAnalyzer {
 
     fn declared_type_of(&self, raw_name: &str, index: &Option<(usize, Scope, ResolveType)>) -> Option<TokenType> {
         let (idx, scope, _) = index.as_ref()?;
-        let lookup_name = crate::variable_types::parse_array_syntax(raw_name)
-            .map(|(arr, _)| arr)
-            .unwrap_or_else(|| raw_name.to_string());
+        let lookup_name = crate::variable_types::parse_array_syntax(raw_name).map(|(arr, _)| arr).unwrap_or_else(|| raw_name.to_string());
 
         match scope {
             Scope::Root => match self.table.get(*idx) {
@@ -263,12 +261,10 @@ impl SemanticAnalyzer {
             },
             Scope::Function => Self::find_var_type_in_chain(&self.table, &lookup_name, 0, self.max_nesting),
             Scope::Parameter => Self::find_loop_var_type(&self.table, &lookup_name).or_else(|| {
-                self.current_function()
-                    .and_then(|f| f.parameters.as_ref()?.get(*idx))
-                    .and_then(|entry| match entry {
-                        TableTypes::Variable(v) => Some(v.token_type.clone()),
-                        _ => None,
-                    })
+                self.current_function().and_then(|f| f.parameters.as_ref()?.get(*idx)).and_then(|entry| match entry {
+                    TableTypes::Variable(v) => Some(v.token_type.clone()),
+                    _ => None,
+                })
             }),
             Scope::Imported(_) => None,
         }

@@ -106,7 +106,7 @@ impl SemanticAnalyzer {
             Member::Field(pos) => self.add_field_member(target, scope, inst_name, pos),
             Member::Method(pos) => self.add_method_member(struct_def_name, word, struct_file, target, scope, inst_name, pos),
             Member::Missing(struct_name) => self.add_missing_member_component(word, struct_name),
-            Member::Unresolved => self.add_unresolved_member_component(inst_name, word, target, scope), 
+            Member::Unresolved => self.add_unresolved_member_component(inst_name, word, target, scope),
         }
     }
 
@@ -181,4 +181,4 @@ impl SemanticAnalyzer {
             self.active_table().push(TableTypes::Reasingment(reasign));
         }
     }
-} 
+}

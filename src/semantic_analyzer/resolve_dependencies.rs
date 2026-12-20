@@ -7,9 +7,7 @@ use crate::variable_types::{Function, PendingCheck};
 
 pub(crate) fn asm_module_name(file_name: &str) -> String {
     let stem = SemanticAnalyzer::module_stem(file_name);
-    stem.trim_start_matches("./")
-        .trim_start_matches(".\\")
-        .replace(['/', '\\'], "_")
+    stem.trim_start_matches("./").trim_start_matches(".\\").replace(['/', '\\'], "_")
 }
 
 impl SemanticAnalyzer {
@@ -234,10 +232,8 @@ impl SemanticAnalyzer {
             self.dependencies.iter().find_map(|dep| {
                 let stem = Self::module_stem(&dep.file);
                 let asm_stem = asm_module_name(&dep.file);
-                let prefixed_match = name
-                    .strip_prefix(stem)
-                    .or_else(|| name.strip_prefix(&asm_stem))
-                    .and_then(|rest| rest.strip_prefix('_'));
+                let prefixed_match =
+                    name.strip_prefix(stem).or_else(|| name.strip_prefix(&asm_stem)).and_then(|rest| rest.strip_prefix('_'));
 
                 dep.imported
                     .iter()
@@ -252,11 +248,7 @@ impl SemanticAnalyzer {
             })
         };
 
-        if prefer_imported {
-            find_imported().or_else(find_local)
-        } else {
-            find_local().or_else(find_imported)
-        }
+        if prefer_imported { find_imported().or_else(find_local) } else { find_local().or_else(find_imported) }
     }
 
     pub(super) fn lookup_function(&self, fc_name: &str, fc_target: usize, fc_scope: Scope) -> Option<(&Function, bool)> {

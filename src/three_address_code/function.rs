@@ -1,5 +1,5 @@
 use super::{Tac, ThreeAddressCodeGenerator, Type};
-use crate::semantic_analyzer::{TableTypes};
+use crate::semantic_analyzer::TableTypes;
 use crate::variable_types::{Function, Modifire};
 
 impl ThreeAddressCodeGenerator {
@@ -37,7 +37,6 @@ impl ThreeAddressCodeGenerator {
                 result: None,
                 value_type: param_type,
                 is_ptr,
-                 
             });
         }
 
@@ -47,7 +46,7 @@ impl ThreeAddressCodeGenerator {
 
         if function.modifire.contains(&Modifire::Public) {
             self.add_public_allias(function.clone());
-        } 
+        }
     }
 
     fn add_public_allias(&mut self, function: Function) {
@@ -64,4 +63,3 @@ impl ThreeAddressCodeGenerator {
         self.tac_table.push(allias_tac)
     }
 }
-

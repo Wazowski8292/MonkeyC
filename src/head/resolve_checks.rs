@@ -34,14 +34,9 @@ pub fn build_public_table_map(headers: &[FileHeader]) -> HashMap<String, Vec<Tab
     map
 }
 
-pub fn validate_pending_checks(
-    headers: &[FileHeader],
-    module_symbols: &HashMap<String, HashSet<String>>,
-) {
-    let stem_to_file: HashMap<String, &str> = headers
-        .iter()
-        .map(|h| (module_stem(&h.file_name).to_string(), h.file_name.as_str()))
-        .collect();
+pub fn validate_pending_checks(headers: &[FileHeader], module_symbols: &HashMap<String, HashSet<String>>) {
+    let stem_to_file: HashMap<String, &str> =
+        headers.iter().map(|h| (module_stem(&h.file_name).to_string(), h.file_name.as_str())).collect();
 
     for header in headers {
         let mut seen: HashSet<(&str, &str)> = HashSet::new();
@@ -111,9 +106,7 @@ pub fn check_struct_cycles(headers: &[FileHeader], initial_headers: &[FileHeader
     let mut loc_lookup: HashMap<(&str, &str, &str), (usize, usize)> = HashMap::new();
     for h in initial_headers {
         for pc in &h.pending_checks {
-            loc_lookup
-                .entry((pc.file.as_str(), pc.module.as_str(), pc.symbol.as_str()))
-                .or_insert((pc.line, pc.column));
+            loc_lookup.entry((pc.file.as_str(), pc.module.as_str(), pc.symbol.as_str())).or_insert((pc.line, pc.column));
         }
     }
 
@@ -154,10 +147,8 @@ pub fn check_struct_cycles(headers: &[FileHeader], initial_headers: &[FileHeader
                 }
 
                 for (dep_stem, target_key) in targets {
-                    let (line, col) = loc_lookup
-                        .get(&(header.file_name.as_str(), dep_stem.as_str(), target_name.as_str()))
-                        .copied()
-                        .unwrap_or((0, 0));
+                    let (line, col) =
+                        loc_lookup.get(&(header.file_name.as_str(), dep_stem.as_str(), target_name.as_str())).copied().unwrap_or((0, 0));
                     graph.entry(from_key.clone()).or_default().push(StructEdge {
                         target: target_key,
                         file: header.file_name.clone(),
@@ -178,10 +169,7 @@ pub fn check_struct_cycles(headers: &[FileHeader], initial_headers: &[FileHeader
     nodes.sort();
 
     fn dfs(
-        node: &str,
-        graph: &HashMap<String, Vec<StructEdge>>,
-        color: &mut HashMap<String, u8>,
-        stack: &mut Vec<String>,
+        node: &str, graph: &HashMap<String, Vec<StructEdge>>, color: &mut HashMap<String, u8>, stack: &mut Vec<String>,
         reported: &mut HashSet<String>,
     ) {
         color.insert(node.to_string(), 1);

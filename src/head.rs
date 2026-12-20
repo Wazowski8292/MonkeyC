@@ -19,7 +19,9 @@ pub struct Head {
 
 impl Head {
     pub fn new(flags: Vec<Flags>) -> Self {
-        Self { flags }
+        Self {
+            flags,
+        }
     }
 
     pub fn compile(&mut self, file_name: String) {
@@ -96,10 +98,8 @@ impl Head {
 
         resolve_checks::check_struct_cycles(&resolved_headers, &headers);
 
-        let has_diag_err = Self::print_errors_and_warnings(
-            self.flags.contains(&Flags::NoWarnings),
-            self.flags.contains(&Flags::StrictWarnings),
-        );
+        let has_diag_err =
+            Self::print_errors_and_warnings(self.flags.contains(&Flags::NoWarnings), self.flags.contains(&Flags::StrictWarnings));
         if has_error || has_diag_err {
             return;
         }

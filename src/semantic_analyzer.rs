@@ -11,9 +11,9 @@ mod resolve_dependencies;
 pub mod table;
 pub mod tokens;
 
+pub(crate) use resolve_dependencies::asm_module_name;
 pub use table::*;
 pub use tokens::*;
-pub(crate) use resolve_dependencies::asm_module_name;
 
 use crate::head::FileHeader;
 use crate::parse::parser::{Block, Word};
