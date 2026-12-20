@@ -120,7 +120,11 @@ impl Head {
 
         if !asm_files.is_empty() {
             let bin_path = Path::new(&entry_file).with_extension("").to_string_lossy().into_owned();
-            let _ = assemble_and_link(&asm_files, &bin_path);
+            let specified_links = self.flags.iter().find_map(|flag| match flag {
+                Flags::IncludeObj(links) => Some(links),
+                _ => None,
+            });
+            let _ = assemble_and_link(&asm_files, &bin_path, specified_links.cloned());
         }
         if !self.flags.contains(&Flags::KeepAsm) && !asm_files.is_empty() {
             delete_asm_files(&asm_files);

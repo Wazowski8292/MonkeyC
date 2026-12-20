@@ -11,7 +11,7 @@ pub fn write_asm(file_name: &str, code: &Vec<String>) {
     }
 }
 
-pub fn assemble_and_link(asm_files: &[String], bin_path: &str) -> bool {
+pub fn assemble_and_link(asm_files: &[String], bin_path: &str, specified_link: Option<Vec<String>>) -> bool {
     let mut obj_paths: Vec<String> = Vec::with_capacity(asm_files.len());
 
     for asm_path in asm_files {
@@ -23,6 +23,12 @@ pub fn assemble_and_link(asm_files: &[String], bin_path: &str) -> bool {
             return false;
         }
         obj_paths.push(obj_path);
+    }
+
+    if let Some(links) = specified_link {
+        for link in links {
+            obj_paths.push(link);
+        }
     }
 
     let mut link_cmd = Command::new("gcc");
