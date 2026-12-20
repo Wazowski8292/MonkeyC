@@ -9,6 +9,8 @@ pub struct Include {
     pub modules: Vec<String>,
     pub every_module: bool,
     pub imported: Vec<TableTypes>,
+    pub line: usize,
+    pub column: usize,
 }
 
 impl Types for Include {
@@ -18,12 +20,16 @@ impl Types for Include {
             modules: vec![],
             every_module: true,
             imported: vec![],
+            line: 0,
+            column: 0,
         }
     }
 
     fn add_arguments(&mut self, argument: String, file_name: &str, line: usize, char_num: usize) {
         if self.file.is_empty() {
             self.file = argument;
+            self.line = line;
+            self.column = char_num;
         } else {
             if self.every_module {
                 report!(
@@ -39,4 +45,13 @@ impl Types for Include {
             self.modules.push(argument);
         }
     }
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct PendingCheck {
+    pub file: String,
+    pub module: String,
+    pub symbol: String,
+    pub line: usize,
+    pub column: usize,
 }

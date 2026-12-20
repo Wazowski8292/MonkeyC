@@ -122,7 +122,7 @@ impl SemanticAnalyzer {
             TableTypes::Conditional(c) => Self::struct_info_of(&c.table, name),
             TableTypes::Loop(l) => Self::struct_info_of(&l.table, name),
             TableTypes::StructLiteral(s) => Self::struct_info_of(&s.functions, name),
-            _ => {println!("VCXSD"); None},
+            _ => None,
         })
     }
 

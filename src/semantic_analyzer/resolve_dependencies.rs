@@ -1,8 +1,9 @@
 use super::{ResolveType, Scope, SemanticAnalyzer, TableTypes};
 use crate::error_handler::error_codes::ErrorCodes;
+use crate::head::normalize_path;
 use crate::parse::parser::Word;
 use crate::report;
-use crate::variable_types::Function;
+use crate::variable_types::{Function, PendingCheck};
 
 pub(crate) fn asm_module_name(file_name: &str) -> String {
     let stem = SemanticAnalyzer::module_stem(file_name);
@@ -19,89 +20,171 @@ impl SemanticAnalyzer {
         }
     }
 
+    fn split_ptr_prefix(word: &str) -> (&str, &str) {
+        if let Some(rest) = word.strip_prefix('*') {
+            ("*", rest)
+        } else if let Some(rest) = word.strip_prefix('&') {
+            ("&", rest)
+        } else {
+            ("", word)
+        }
+    }
+
     pub(super) fn update_dependency_entry(&mut self, word: &Word) {
         let caller_file = self.file_name.clone();
         let line = word.line.unwrap_or(0);
         let col = word.char_num.unwrap_or(0);
 
-        let Some(TableTypes::Dependencies(inc)) = self.active_table().last_mut() else {
-            return;
+        let is_header_pass = self.is_header_pass;
+        let resolved_table = if is_header_pass {
+            None
+        } else {
+            let file_key = match self.active_table_ref().last() {
+                Some(TableTypes::Dependencies(inc)) => normalize_path(&inc.file),
+                _ => return,
+            };
+            self.resolved_headers.as_ref().and_then(|map| map.get(&file_key)).cloned()
         };
 
-        if inc.file.is_empty() {
-            return;
-        }
-        crate::compile_include!(caller_file.clone(), inc.file.clone(), line, col);
-        if let Some(public_table) = crate::get_public_table!(&inc.file) {
-            if let Some(sym) = inc.modules.last().cloned() {
-                if let Some(entry) = public_table.iter().find(|t| t.get_name().as_deref() == Some(sym.as_str())) {
-                    inc.imported.push(entry.clone());
-                } else {
-                    report!(
-                        caller_file,
-                        ErrorCodes::UndefinedSymbol,
-                        line,
-                        col,
-                        "{} is not defined, or it is not public, in the corresponding file: {}",
-                        sym,
-                        inc.file
-                    );
-                }
-            } else {
-                inc.imported.extend(public_table.iter().cloned());
+        let mut new_pending: Option<PendingCheck> = None;
+        let dep_snapshot = {
+            let Some(TableTypes::Dependencies(inc)) = self.active_table().last_mut() else {
+                return;
+            };
+
+            if inc.file.is_empty() {
+                return;
             }
+            inc.file = normalize_path(&inc.file);
+
+            if is_header_pass {
+                if !inc.every_module && word.word != inc.file {
+                    if let Some(sym) = inc.modules.last().cloned() {
+                        new_pending = Some(PendingCheck {
+                            file: caller_file,
+                            module: Self::module_stem(&inc.file).to_string(),
+                            symbol: sym,
+                            line,
+                            column: col,
+                        });
+                    }
+                }
+            } else if let Some(public_table) = resolved_table {
+                if let Some(sym) = inc.modules.last().cloned() {
+                    if let Some(entry) = public_table.iter().find(|t| t.get_name().as_deref() == Some(sym.as_str())) {
+                        if !inc.imported.contains(entry) {
+                            inc.imported.push(entry.clone());
+                        }
+                    }
+                } else {
+                    for entry in public_table {
+                        if !inc.imported.contains(&entry) {
+                            inc.imported.push(entry);
+                        }
+                    }
+                }
+            }
+
+            inc.clone()
+        };
+
+        if let Some(check) = new_pending {
+            self.pending_checks.push(check);
         }
 
-        let dep = inc.clone();
-        if let Some(existing) = self.dependencies.iter_mut().find(|d| d.file == dep.file) {
-            for m in dep.modules {
+        if let Some(existing) = self.dependencies.iter_mut().find(|d| d.file == dep_snapshot.file) {
+            for m in dep_snapshot.modules {
                 if !existing.modules.contains(&m) {
                     existing.modules.push(m);
                 }
             }
-            for imp in dep.imported {
+            for imp in dep_snapshot.imported {
                 if !existing.imported.contains(&imp) {
                     existing.imported.push(imp);
                 }
             }
         } else {
-            self.dependencies.push(dep);
+            self.dependencies.push(dep_snapshot);
         }
     }
 
     pub(super) fn rewrite_module_symbols(&mut self, words: &mut Vec<Word>) {
-        if self.dependencies.is_empty() || words.is_empty() {
+        if words.is_empty() {
             return;
         }
 
         let mut i = 0;
         while i + 2 < words.len() {
-            if words[i + 1].word == "::" && self.has_dependency_stem(&words[i].word) {
-                let mod_name = words[i].word.clone();
+            if words[i + 1].word == "::" {
+                let (prefix, mod_name_ref) = Self::split_ptr_prefix(&words[i].word);
+                let prefix = prefix.to_string();
+                let mod_name = mod_name_ref.to_string();
                 let symbol = words[i + 2].word.clone();
+                let line = words[i + 2].line.unwrap_or(0);
+                let col = words[i + 2].char_num.unwrap_or(0);
 
-                if self.is_qualified_module_symbol(&mod_name, &symbol) {
-
-                    self.qualified_imports.push((symbol.clone(), mod_name));
-
-                    words[i] = Word {
-                        word: symbol,
-                        line: words[i + 2].line,
-                        char_num: words[i + 2].char_num,
-                    };
-                    words.drain(i + 1..i + 3);
-                } else {
-                    words[i] = Word {
-                        word: format!("{}::{}", mod_name, symbol),
-                        line: words[i + 2].line,
-                        char_num: words[i + 2].char_num,
-                    };
-                    words.drain(i + 1..i + 3);
+                if mod_name == "self" {
+                    i += 1;
+                    continue;
                 }
-            } else {
-                i += 1;
+
+                if self.has_dependency_stem(&mod_name) {
+                    if self.is_header_pass {
+                        self.pending_checks.push(PendingCheck {
+                            file: self.file_name.clone(),
+                            module: mod_name.clone(),
+                            symbol: symbol.clone(),
+                            line,
+                            column: col,
+                        });
+                        self.qualified_imports.push((symbol.clone(), mod_name));
+                        words[i] = Word {
+                            word: format!("{}{}", prefix, symbol),
+                            line: words[i + 2].line,
+                            char_num: words[i + 2].char_num,
+                        };
+                        words.drain(i + 1..i + 3);
+                        continue;
+                    }
+
+                    if self.is_qualified_module_symbol(&mod_name, &symbol) {
+                        self.qualified_imports.push((symbol.clone(), mod_name));
+                        words[i] = Word {
+                            word: format!("{}{}", prefix, symbol),
+                            line: words[i + 2].line,
+                            char_num: words[i + 2].char_num,
+                        };
+                        words.drain(i + 1..i + 3);
+                        continue;
+                    } else {
+                        words[i] = Word {
+                            word: format!("{}{}::{}", prefix, mod_name, symbol),
+                            line: words[i + 2].line,
+                            char_num: words[i + 2].char_num,
+                        };
+                        words.drain(i + 1..i + 3);
+                        continue;
+                    }
+                } else if !self.is_header_pass && !self.is_local_symbol(&mod_name) {
+                    // Check whether this could be a reference to an un-included module.
+                    report!(
+                        self.file_name.clone(),
+                        ErrorCodes::ModuleNotFound,
+                        words[i].line.unwrap_or(0),
+                        words[i].char_num.unwrap_or(0),
+                        "Module '{}' not found",
+                        mod_name
+                    );
+                }
             }
+            i += 1;
         }
+    }
+
+    fn is_local_symbol(&mut self, name: &str) -> bool {
+        Self::resolve_in_chain(name, &mut self.table, 0, self.max_nesting, self.defining_parameters)
+            .or_else(|| self.resolve_in_parameters(name))
+            .is_some()
     }
 
     pub(super) fn has_dependency_stem(&self, mod_name: &str) -> bool {
@@ -176,7 +259,13 @@ impl SemanticAnalyzer {
         }
     }
 
-    pub(super) fn lookup_function(&self, fc_name: &str, fc_target: usize) -> Option<(&Function, bool)> {
+    pub(super) fn lookup_function(&self, fc_name: &str, fc_target: usize, fc_scope: Scope) -> Option<(&Function, bool)> {
+        if let Scope::Imported(dep_idx) = fc_scope {
+            return match self.dependencies.get(dep_idx).and_then(|d| d.imported.get(fc_target)) {
+                Some(TableTypes::Function(f)) => Some((f, false)),
+                _ => None,
+            };
+        }
         let (table, is_method) = self.callee_table(fc_name);
         match table.get(fc_target) {
             Some(TableTypes::Function(f)) => Some((f, is_method)),

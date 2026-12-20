@@ -15,10 +15,12 @@ pub use table::*;
 pub use tokens::*;
 pub(crate) use resolve_dependencies::asm_module_name;
 
+use crate::head::FileHeader;
 use crate::parse::parser::{Block, Word};
 use crate::semantic_analyzer::add_arguments::ArgumentVariableInfo;
-use crate::variable_types::{FunctionCall, Include, Modifire, PointerType};
+use crate::variable_types::{FunctionCall, Include, Modifire, PendingCheck, PointerType};
 use crate::warn;
+use std::collections::HashMap;
 use std::vec::Vec;
 
 #[derive(Debug, PartialEq, Clone)]
@@ -49,12 +51,15 @@ struct SemanticAnalyzer {
     last_finished: bool,
     dependencies: Vec<Include>,
     qualified_imports: Vec<(String, String)>,
+    pending_checks: Vec<PendingCheck>,
+    resolved_headers: Option<HashMap<String, Vec<TableTypes>>>,
+    is_header_pass: bool,
     modifires: Vec<Modifire>,
     public_modules: Vec<TableTypes>,
 }
 
 impl SemanticAnalyzer {
-    pub fn new(file_name: String) -> Self {
+    pub fn new(file_name: String, is_header_pass: bool, resolved_headers: Option<HashMap<String, Vec<TableTypes>>>) -> Self {
         Self {
             file_name,
             table: vec![],
@@ -69,6 +74,9 @@ impl SemanticAnalyzer {
             last_finished: false,
             dependencies: vec![],
             qualified_imports: vec![],
+            pending_checks: vec![],
+            resolved_headers,
+            is_header_pass,
             modifires: vec![],
             public_modules: vec![],
         }
@@ -113,19 +121,19 @@ impl SemanticAnalyzer {
 
                     let fc_info = match self.active_table().last() {
                         Some(TableTypes::FunctionCall(fc)) => {
-                            Some((fc.name.clone(), fc.target, fc.parameters.as_ref().map_or(0, |p| p.len())))
+                            Some((fc.name.clone(), fc.target, fc.scope, fc.parameters.as_ref().map_or(0, |p| p.len())))
                         }
                         Some(entry) => Self::pending_call_in(entry)
-                            .map(|fc| (fc.name.clone(), fc.target, fc.parameters.as_ref().map_or(0, |p| p.len()))),
+                            .map(|fc| (fc.name.clone(), fc.target, fc.scope, fc.parameters.as_ref().map_or(0, |p| p.len()))),
                         None => None,
                     };
-                    if let Some((fc_name, fc_target, actual_len)) = fc_info {
+                    if let Some((fc_name, fc_target, fc_scope, actual_len)) = fc_info {
                         let dummy_word = crate::parse::parser::Word {
                             word: fc_name.clone(),
                             line: None,
                             char_num: None,
                         };
-                        self.check_too_few_arguments(&fc_name, fc_target, actual_len, &dummy_word);
+                        self.check_too_few_arguments(&fc_name, fc_target, fc_scope, actual_len, &dummy_word);
                     }
                 }
             }
@@ -192,7 +200,7 @@ impl SemanticAnalyzer {
 
         let index = self.resolve(word.word.clone());
 
-        let (expected_fc_params, fc_params_len, fc_target, fc_name, in_nested_call) = self.get_parameter_info();
+        let (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call) = self.get_parameter_info();
 
         let entry = Entry {
             word: word.clone(),
@@ -210,6 +218,7 @@ impl SemanticAnalyzer {
                 expected_fc_params,
                 fc_params_len,
                 fc_target,
+                fc_scope,
                 fc_name,
             };
 
@@ -275,10 +284,11 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn get_parameter_info(&mut self) -> (usize, usize, usize, String, bool) {
+    fn get_parameter_info(&mut self) -> (usize, usize, usize, Scope, String, bool) {
         let mut is_fc = false;
         let mut in_nested_call = false;
         let mut fc_target = 0;
+        let mut fc_scope = Scope::Root;
         let mut fc_params_len = 0;
         let mut fc_name = String::new();
 
@@ -288,6 +298,7 @@ impl SemanticAnalyzer {
             Some(TableTypes::FunctionCall(fc)) if defining_parameters => {
                 is_fc = true;
                 fc_target = fc.target;
+                fc_scope = fc.scope;
                 fc_params_len = fc.parameters.as_ref().map_or(0, |p| p.len());
                 fc_name = fc.name.clone();
             }
@@ -295,6 +306,7 @@ impl SemanticAnalyzer {
                 if let Some(pending) = Self::pending_call_in(entry) {
                     in_nested_call = true;
                     fc_target = pending.target;
+                    fc_scope = pending.scope;
                     fc_params_len = pending.parameters.as_ref().map_or(0, |p| p.len());
                     fc_name = pending.name.clone();
                 }
@@ -304,13 +316,13 @@ impl SemanticAnalyzer {
 
         let mut expected_fc_params = 0;
         if is_fc || in_nested_call {
-            if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_target) {
+            if let Some((f, is_method)) = self.lookup_function(&fc_name, fc_target, fc_scope) {
                 expected_fc_params = f.parameters.as_ref().map_or(0, |p| p.len()) + is_method as usize;
             }
             println!("asd: {}", expected_fc_params);
         }
 
-        (expected_fc_params, fc_params_len, fc_target, fc_name, in_nested_call)
+        (expected_fc_params, fc_params_len, fc_target, fc_scope, fc_name, in_nested_call)
     }
 
     fn get_if_in_argument(&mut self, in_nested_call: bool) -> (bool, bool, bool) {
@@ -402,11 +414,29 @@ impl SemanticAnalyzer {
     }
 }
 
-pub fn analyze_semantically(stack: Vec<Block>, file_name: String, debug: bool) {
-    let mut semantic_analyzer: SemanticAnalyzer = SemanticAnalyzer::new(file_name.clone());
+pub fn analyze_for_header(stack: Vec<Block>, file_name: String) -> FileHeader {
+    let mut semantic_analyzer: SemanticAnalyzer = SemanticAnalyzer::new(file_name.clone(), true, None);
+    semantic_analyzer.analyze(stack);
+    semantic_analyzer.sync_public_modules();
+
+    FileHeader {
+        file_name,
+        public_modules: semantic_analyzer.public_modules,
+        modules_needed: semantic_analyzer.dependencies,
+        pending_checks: semantic_analyzer.pending_checks,
+        table_type: semantic_analyzer.table,
+    }
+}
+
+pub fn analyze_semantically(
+    stack: Vec<Block>, file_name: String, debug: bool, is_entry: bool, resolved_headers: &HashMap<String, Vec<TableTypes>>,
+) -> FileHeader {
+    let mut semantic_analyzer: SemanticAnalyzer = SemanticAnalyzer::new(file_name.clone(), false, Some(resolved_headers.clone()));
     semantic_analyzer.analyze(stack);
 
-    semantic_analyzer.check_main_exists();
+    if is_entry {
+        semantic_analyzer.check_main_exists();
+    }
     semantic_analyzer.sync_public_modules();
 
     if debug {
@@ -414,11 +444,11 @@ pub fn analyze_semantically(stack: Vec<Block>, file_name: String, debug: bool) {
         //println!("ahsdasd {:#?}", semantic_analyzer.table);
     }
 
-    let header = crate::head::FileHeader {
+    FileHeader {
         file_name,
         public_modules: semantic_analyzer.public_modules,
         modules_needed: semantic_analyzer.dependencies,
+        pending_checks: semantic_analyzer.pending_checks,
         table_type: semantic_analyzer.table,
-    };
-    crate::send_to_head!(header);
+    }
 }

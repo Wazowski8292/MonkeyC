@@ -14,6 +14,10 @@ pub enum ErrorCodes {
     TryiedToModifyConst,
     TriedToEspecifyModuleWithoutImport,
     UndefinedTag,
+    SymbolNotAccessible,
+    ModuleNotFound,
+    CircularInclude,
+    CyclicStructDefinition,
 }
 
 impl ErrorCodes {
@@ -33,6 +37,10 @@ impl ErrorCodes {
             ErrorCodes::TryiedToModifyConst => "Tryied to modify const".to_string(),
             ErrorCodes::TriedToEspecifyModuleWithoutImport => "Tried to specify module without import ".to_string(),
             ErrorCodes::UndefinedTag => "Undefined tag".to_string(),
+            ErrorCodes::SymbolNotAccessible => "Symbol is not defined or not public".to_string(),
+            ErrorCodes::ModuleNotFound => "Module not found".to_string(),
+            ErrorCodes::CircularInclude => "Circular include".to_string(),
+            ErrorCodes::CyclicStructDefinition => "Cyclic struct definition".to_string(),
         }
     }
 
@@ -52,6 +60,10 @@ impl ErrorCodes {
             ErrorCodes::TryiedToModifyConst => "E012".to_string(),
             ErrorCodes::TriedToEspecifyModuleWithoutImport => "E013".to_string(),
             ErrorCodes::UndefinedTag => "E014".to_string(),
+            ErrorCodes::SymbolNotAccessible => "E015".to_string(),
+            ErrorCodes::ModuleNotFound => "E016".to_string(),
+            ErrorCodes::CircularInclude => "E017".to_string(),
+            ErrorCodes::CyclicStructDefinition => "E018".to_string(),
         }
     }
 

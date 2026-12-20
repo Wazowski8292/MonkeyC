@@ -17,6 +17,7 @@ pub struct ErrorHandler {
     source: HashMap<String, Vec<String>>,
     warnings: Vec<Diagnostic>,
     errors: Vec<Diagnostic>,
+    suppressed: bool,
 }
 
 impl ErrorHandler {
@@ -25,6 +26,7 @@ impl ErrorHandler {
             source: HashMap::new(),
             warnings: Vec::new(),
             errors: Vec::new(),
+            suppressed: false,
         }
     }
 
@@ -32,7 +34,21 @@ impl ErrorHandler {
         self.source.insert(file_name, src);
     }
 
+    pub fn set_suppressed(&mut self, suppressed: bool) {
+        self.suppressed = suppressed;
+    }
+
+    pub fn clear(&mut self) {
+        self.source.clear();
+        self.warnings.clear();
+        self.errors.clear();
+        self.suppressed = false;
+    }
+
     pub fn add_warning(&mut self, warning_code: warning_codes::WarningCodes, line: usize, col: usize, msg: String, file_name: String) {
+        if self.suppressed {
+            return;
+        }
         self.warnings.push(Diagnostic {
             file_name,
             line,
@@ -43,6 +59,9 @@ impl ErrorHandler {
     }
 
     pub fn add_error(&mut self, error_code: error_codes::ErrorCodes, line: usize, col: usize, msg: String, file_name: String) {
+        if self.suppressed {
+            return;
+        }
         self.errors.push(Diagnostic {
             file_name,
             line,
@@ -139,12 +158,14 @@ impl ErrorHandler {
     }
 
     pub fn print_all_warnings(&mut self) {
-        let warnings = std::mem::take(&mut self.warnings);
+        let mut warnings = std::mem::take(&mut self.warnings);
+        warnings.sort_by(|a, b| a.file_name.cmp(&b.file_name).then(a.line.cmp(&b.line)).then(a.col.cmp(&b.col)));
         self.print_diagnostics(warnings, "Warning".to_string());
     }
 
     pub fn print_all_errors(&mut self) {
-        let errors = std::mem::take(&mut self.errors);
+        let mut errors = std::mem::take(&mut self.errors);
+        errors.sort_by(|a, b| a.file_name.cmp(&b.file_name).then(a.line.cmp(&b.line)).then(a.col.cmp(&b.col)));
         let len = errors.len();
         self.print_diagnostics(errors, "Error".to_string());
 

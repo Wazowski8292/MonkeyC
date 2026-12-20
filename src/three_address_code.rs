@@ -29,6 +29,7 @@ struct ThreeAddressCodeGenerator {
     struct_fields: HashMap<String, Vec<(String, TokenType, Option<Value>)>>,
     exports: Vec<String>,
     imports: Vec<String>,
+    dep_names: Vec<String>,
 }
 
 impl ThreeAddressCodeGenerator {
@@ -43,6 +44,7 @@ impl ThreeAddressCodeGenerator {
             struct_fields: HashMap::new(),
             exports: vec![],
             imports: vec![],
+            dep_names: vec![],
         }
     }
 

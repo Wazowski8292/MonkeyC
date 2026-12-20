@@ -1,13 +1,43 @@
 use crate::report;
 use crate::semantic_analyzer::TableTypes;
-use crate::variable_types::Include;
+use crate::variable_types::{Include, PendingCheck};
 use std::fs;
+use std::path::{Component, Path};
+
+pub fn normalize_path(file_name: &str) -> String {
+    let normalized = file_name.replace('\\', "/");
+    let mut parts: Vec<String> = Vec::new();
+    let is_abs = normalized.starts_with('/');
+
+    for comp in Path::new(&normalized).components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                if let Some(last) = parts.last() {
+                    if last != ".." {
+                        parts.pop();
+                        continue;
+                    }
+                }
+                if !is_abs {
+                    parts.push("..".to_string());
+                }
+            }
+            Component::Normal(os) => parts.push(os.to_string_lossy().into_owned()),
+            Component::RootDir | Component::Prefix(_) => {}
+        }
+    }
+
+    let joined = parts.join("/");
+    if is_abs { format!("/{}", joined) } else { joined }
+}
 
 #[derive(Clone, Debug)]
 pub struct FileHeader {
     pub file_name: String,
     pub public_modules: Vec<TableTypes>,
     pub modules_needed: Vec<Include>,
+    pub pending_checks: Vec<PendingCheck>,
     pub table_type: Vec<TableTypes>,
 }
 
@@ -17,6 +47,7 @@ impl FileHeader {
             file_name,
             public_modules: vec![],
             modules_needed: vec![],
+            pending_checks: vec![],
             table_type: vec![],
         }
     }
@@ -42,10 +73,12 @@ impl FileLoader {
     }
 
     pub fn check_file_already_handled(&self, file_name: &str) -> bool {
-        self.token_cache.iter().any(|header| header.file_name == file_name)
+        let norm = normalize_path(file_name);
+        self.token_cache.iter().any(|header| normalize_path(&header.file_name) == norm)
     }
 
-    pub fn store_file(&mut self, header: FileHeader) {
+    pub fn store_file(&mut self, mut header: FileHeader) {
+        header.file_name = normalize_path(&header.file_name);
         if let Some(existing) = self.token_cache.iter_mut().find(|h| h.file_name == header.file_name) {
             *existing = header;
         } else {
@@ -82,11 +115,21 @@ impl FileLoader {
     }
 
     pub fn get_dependency(&self, file_name: &str) -> Option<FileHeader> {
-        self.token_cache.iter().find(|dependency| dependency.file_name == file_name).cloned()
+        let norm = normalize_path(file_name);
+        self.token_cache.iter().find(|dependency| dependency.file_name == norm).cloned()
     }
 
     pub fn get_public_modules(&self, file_name: &str) -> Option<Vec<TableTypes>> {
-        self.token_cache.iter().find(|dependency| dependency.file_name == file_name).map(|header| header.public_modules.clone())
+        let norm = normalize_path(file_name);
+        self.token_cache.iter().find(|dependency| dependency.file_name == norm).map(|header| header.public_modules.clone())
+    }
+
+    pub fn headers(&self) -> &[FileHeader] {
+        &self.token_cache
+    }
+
+    pub fn headers_mut(&mut self) -> &mut [FileHeader] {
+        &mut self.token_cache
     }
 
     pub fn _print_table(&self) {

@@ -265,7 +265,6 @@ impl SemanticAnalyzer {
             scope: Scope::Function,
         };
         self.push_member_entry(TableTypes::FunctionCall(call));
-        println!("Method added");
 
     }
 
